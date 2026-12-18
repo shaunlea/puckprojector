@@ -26,7 +26,7 @@ The project is at the planning stage: no code has been written yet. Update this 
 | Goals | From the API |
 | Assists | From the API |
 | Points | From the API |
-| pGames (82) | Games in a full season: always 82 |
+| pGames (84) | Games in a full season: always 84 |
 | pGoals | Projected goals |
 | pAssists | Projected assists |
 | pPoints | Projected points (the column the table is sorted by) |
@@ -54,16 +54,27 @@ Apply the same formula to goals, assists and points:
 projected = (stat / games played) × total games in season
 ```
 
-- An NHL regular season is 82 games.
-- Round the result to the nearest whole number.
-- Example: 40 points in 20 games → 40 / 20 = 2 → 2 × 82 = 164 projected points.
+- An NHL regular season is 84 games.
+- Round the result to the nearest whole number, with exact halves rounding up (e.g. 20.5 → 21). Don't use Python's built-in `round()`, which rounds halves to the nearest even number (20.5 → 20).
+- A player with 0 games played projects to 0, which avoids dividing by zero.
+- Example: 40 points in 20 games → 40 / 20 = 2 → 2 × 84 = 168 projected points.
 
 Keep this calculation in a single function that can be tested, and have every page use it rather than repeating the maths.
 
+## Tech stack
+
+The site is static: no server and no database. Once a day, a Python script fetches the stats and fills them into a fixed HTML template, producing a finished `index.html`.
+
+- **Python 3** (`python3` on WSL Ubuntu), using only the standard library (e.g. `urllib.request`, `json`, `unittest`). Ask before adding any packages.
+- **Plain HTML + CSS** for the page, with no JavaScript for now. If interactive features like column sorting are wanted later, switch to a fixed page that loads a `data.json` file with JavaScript.
+- **Planned:** GitHub Actions runs the daily build at 06:00 UTC (the same as GMT), and GitHub Pages hosts the site.
+
+## Commands
+
+- Run all tests: `python3 -m unittest`
+- Run a single test: `python3 -m unittest test_projection.TestProject.test_example_from_spec`
+
 ## Still to decide
 
-- Tech stack (language, framework and hosting).
 - How to get the list of 32 team codes: either keep a fixed list or fetch it from the API.
 - Which team to show in the Team column for a player traded mid-season (e.g. their current team).
-- How to handle a player with 0 games played (to avoid dividing by zero).
-- How to round values that end in exactly .5.
