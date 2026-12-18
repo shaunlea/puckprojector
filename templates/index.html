@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puck Projector: NHL full-season projections</title>
+<style>
+  body {
+    margin: 0;
+    padding: 24px;
+    font-family: Calibri, "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    color: #1f1f1f;
+    background: #f3f3f3;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 22px;
+  }
+  .note {
+    margin: 0 0 16px;
+    color: #555;
+  }
+  .sheet {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid #c8c8c8;
+  }
+  table {
+    border-collapse: collapse;
+    white-space: nowrap;
+  }
+  th, td {
+    border: 1px solid #d4d4d4;
+    padding: 3px 10px;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: #e6e6e6;
+    font-weight: 600;
+    text-align: center;
+  }
+  td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Shade the projected columns so they stand out from the current stats. */
+  .proj {
+    background: #eef5ec;
+  }
+  thead th.proj {
+    background: #d6e8d1;
+  }
+  tbody tr:hover td {
+    background: #fff4c2;
+  }
+</style>
+</head>
+<body>
+  <h1>Puck Projector</h1>
+  <p class="note">
+    Top 100 NHL scorers, with stats projected over an ${season_games}-game season:
+    (stat &divide; games played) &times; ${season_games}, rounded to the nearest whole number.
+    Updated ${updated}.
+  </p>
+  <div class="sheet">
+    <table>
+      <thead>
+        <tr>
+          <th>Player name</th>
+          <th>Team</th>
+          <th>Games Played</th>
+          <th>Goals</th>
+          <th>Assists</th>
+          <th>Points</th>
+          <th class="proj">pGames (${season_games})</th>
+          <th class="proj">pGoals</th>
+          <th class="proj">pAssists</th>
+          <th class="proj">pPoints</th>
+        </tr>
+      </thead>
+      <tbody>
+${rows}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

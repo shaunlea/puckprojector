@@ -1,2 +1,5 @@
 # Python's temporary compiled files
 __pycache__/
+
+# The built website: made fresh by build_site.py, not stored in git
+site/

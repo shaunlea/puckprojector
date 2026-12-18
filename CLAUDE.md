@@ -74,8 +74,13 @@ The site is static: no server and no database. Once a day, a Python script fetch
 - Run all tests: `python3 -m unittest`
 - Run a single test: `python3 -m unittest test_projection.TestProject.test_example_from_spec`
 - Fetch live stats and print the top 100 in the terminal: `python3 fetch_stats.py` (needs internet access; makes 33 API calls)
+- Build the website: `python3 build_site.py` writes `site/index.html` (also needs internet access)
+- View the built page: open `\\wsl.localhost\Ubuntu\home\shaun\code\puckprojector\site\index.html` in a Windows browser. This WSL has interop and automount turned off in `/etc/wsl.conf`, so commands like `explorer.exe` and `/mnt/c` paths don't work from WSL.
 
 ## Code layout
 
 - `projection.py`: the projection formula (`project()`).
 - `fetch_stats.py`: gets the team codes from `/v1/standings/now`, fetches each team's `club-stats`, merges traded players (`combine_players`), then picks the top 100 by points and orders them by projected points (`top_players`). Keep the network functions (`get_json`, `fetch_*`) separate from the logic functions, so the logic can be tested with fake rows and no internet.
+- `templates/index.html`: the page layout and Excel-style CSS. Placeholders like `${rows}`, `${updated}` and `${season_games}` are filled in by Python's `string.Template`. In this file, a literal `$` must be written as `$$`.
+- `build_site.py`: fetches the data (using `fetch_stats.py`), turns each player into a table row (`render_row`, which HTML-escapes names), fills the template (`render_page`) and writes `site/index.html`.
+- `site/` is generated output and is git-ignored. Don't edit it by hand.
