@@ -1,0 +1,58 @@
+# Builds the site from fresh NHL stats and publishes it to GitHub Pages.
+
+name: Build and publish site
+
+on:
+  # Every day at 06:00 UTC (the same as GMT). GitHub may start it a few minutes late.
+  schedule:
+    - cron: "0 6 * * *"
+  # When new code is pushed to the main branch.
+  push:
+    branches: [main]
+  # A "Run workflow" button on the repository's Actions tab.
+  workflow_dispatch:
+
+# What this job may do: read the code, publish to Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two publishes at once. A newer run waits for the current one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Run the tests
+        run: python3 -m unittest
+
+      - name: Build the page
+        run: python3 build_site.py
+
+      - name: Package the site folder for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
