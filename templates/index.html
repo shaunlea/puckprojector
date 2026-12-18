@@ -8,36 +8,51 @@
   body {
     margin: 0;
     padding: 24px;
-    font-family: Calibri, "Segoe UI", Arial, sans-serif;
-    font-size: 14px;
-    color: #1f1f1f;
-    background: #f3f3f3;
+    /* Each device's own modern interface font: Segoe UI Variable on Windows 11,
+       San Francisco on Mac and iPhone, Roboto on Android. No download needed. */
+    font-family: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    color: #fff;
+    background: #000;
+  }
+  /* Centre the heading, note and table as one block. The block is as wide as
+     the table, so the heading lines up with the table's left edge. */
+  .page {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
   }
   h1 {
     margin: 0 0 4px;
-    font-size: 22px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
   .note {
+    /* Wrap to the table's width instead of stretching the block wider. */
+    width: 0;
+    min-width: 100%;
     margin: 0 0 16px;
-    color: #555;
+    color: #bbb;
+    line-height: 1.4;
   }
   .sheet {
     overflow-x: auto;
-    background: #fff;
-    border: 1px solid #c8c8c8;
+    background: #000;
+    border: 1px solid #555;
   }
   table {
     border-collapse: collapse;
     white-space: nowrap;
   }
   th, td {
-    border: 1px solid #d4d4d4;
+    border: 1px solid #3a3a3a;
     padding: 3px 10px;
   }
   thead th {
     position: sticky;
     top: 0;
-    background: #e6e6e6;
+    background: #262626;
     font-weight: 600;
     text-align: center;
   }
@@ -45,19 +60,26 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+  /* Row numbers on the far left, styled like a spreadsheet's row labels. */
+  td.rank {
+    text-align: right;
+    color: #999;
+    background: #141414;
+  }
   /* Shade the projected columns so they stand out from the current stats. */
   .proj {
-    background: #eef5ec;
+    background: #0f2614;
   }
   thead th.proj {
-    background: #d6e8d1;
+    background: #1c4024;
   }
   tbody tr:hover td {
-    background: #fff4c2;
+    background: #3d3500;
   }
 </style>
 </head>
 <body>
+<div class="page">
   <h1>Puck Projector</h1>
   <p class="note">
     Top 100 NHL scorers, with stats projected over an ${season_games}-game season:
@@ -68,13 +90,14 @@
     <table>
       <thead>
         <tr>
-          <th>Player name</th>
+          <th></th>
+          <th>Player Name</th>
           <th>Team</th>
           <th>Games Played</th>
           <th>Goals</th>
           <th>Assists</th>
           <th>Points</th>
-          <th class="proj">pGames (${season_games})</th>
+          <th class="proj">pGames</th>
           <th class="proj">pGoals</th>
           <th class="proj">pAssists</th>
           <th class="proj">pPoints</th>
@@ -85,5 +108,6 @@ ${rows}
       </tbody>
     </table>
   </div>
+</div>
 </body>
 </html>

@@ -21,30 +21,33 @@ def player(name="Sam Example", teams=("EDM",)):
 
 class TestRenderRow(unittest.TestCase):
     def test_columns_in_order(self):
-        row = render_row(player())
+        row = render_row(1, player())
         values = re.findall(r"<td[^>]*>(.*?)</td>", row)
         self.assertEqual(
             values,
-            ["Sam Example", "EDM", "20", "10", "30", "40", "84", "42", "126", "168"],
+            ["1", "Sam Example", "EDM", "20", "10", "30", "40", "84", "42", "126", "168"],
         )
 
     def test_traded_player_shows_both_teams_alphabetically(self):
-        self.assertIn("<td>DET/MTL</td>", render_row(player(teams=["MTL", "DET"])))
+        self.assertIn("<td>DET/MTL</td>", render_row(1, player(teams=["MTL", "DET"])))
 
     def test_special_characters_are_escaped(self):
-        row = render_row(player(name="A <b> & B"))
+        row = render_row(1, player(name="A <b> & B"))
         self.assertIn("A &lt;b&gt; &amp; B", row)
 
     def test_accented_names_are_kept(self):
-        self.assertIn("Tim Stützle", render_row(player(name="Tim Stützle")))
+        self.assertIn("Tim Stützle", render_row(1, player(name="Tim Stützle")))
 
 
 class TestRenderPage(unittest.TestCase):
     def test_page_contains_rows_and_update_time(self):
         page = render_page([player(), player(name="Other Person")], "18 December 2026, 06:00 GMT")
         self.assertEqual(page.count("<tr>"), 3)  # header row + 2 players
+        self.assertIn('<td class="rank">2</td><td>Other Person</td>', page)
         self.assertIn("Updated 18 December 2026, 06:00 GMT", page)
-        self.assertIn("pGames (84)", page)
+        self.assertIn("<th class=\"proj\">pGames</th>", page)
+        self.assertIn("<th>Player Name</th>", page)
+        self.assertNotIn("pGames (", page)
 
 
 if __name__ == "__main__":

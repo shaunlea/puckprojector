@@ -12,21 +12,22 @@ The project is at the planning stage: no code has been written yet. Update this 
 
 - Stats: goals, assists and points.
 - Players shown: the top 100 by current points, displayed in order of projected points (highest first).
-  - Why choose by current points: choosing by projected points would let players with very few games jump to the top. For example, 3 points in 1 game projects to 246.
+  - Why choose by current points: choosing by projected points would let players with very few games jump to the top. For example, 3 points in 1 game projects to 252.
   - This is Claude's reading of the request, and the owner hasn't confirmed it yet.
-- Layout: one table on a single page, styled like a spreadsheet (Excel-style rows and columns).
+- Layout: one table on a single page, styled like a spreadsheet (Excel-style rows and columns), with a black background and white text.
 
 ### Table columns (in this order)
 
 | Column | Contents |
 |---|---|
-| Player name | First and last name |
+| (no heading) | Row number, 1–100 |
+| Player Name | First and last name |
 | Team | Team code, e.g. EDM. A player traded mid-season shows every team they've played for, joined with "/" (e.g. DET/MTL) in alphabetical order. |
 | Games Played | From the API |
 | Goals | From the API |
 | Assists | From the API |
 | Points | From the API |
-| pGames (84) | Games in a full season: always 84 |
+| pGames | Games in a full season: always 84 |
 | pGoals | Projected goals |
 | pAssists | Projected assists |
 | pPoints | Projected points (the column the table is sorted by) |

@@ -16,8 +16,11 @@ TEMPLATE_FILE = PROJECT_DIR / "templates" / "index.html"
 OUTPUT_FILE = PROJECT_DIR / "site" / "index.html"
 
 
-def render_row(player):
-    """Turn one player record into a table row (<tr>) of HTML."""
+def render_row(rank, player):
+    """Turn one player record into a table row (<tr>) of HTML.
+
+    rank is the row number shown in the first column (1 for the top row).
+    """
     # html.escape stops characters like < or & in a name from breaking the page.
     name = html.escape(player["name"])
     team = html.escape("/".join(sorted(player["teams"])))
@@ -33,7 +36,7 @@ def render_row(player):
         player["p_assists"],
         player["p_points"],
     ]
-    cells = [f"<td>{name}</td>", f"<td>{team}</td>"]
+    cells = [f'<td class="rank">{rank}</td>', f"<td>{name}</td>", f"<td>{team}</td>"]
     cells += [f'<td class="num">{n}</td>' for n in numbers]
     cells += [f'<td class="num proj">{n}</td>' for n in projected]
     return "        <tr>" + "".join(cells) + "</tr>"
@@ -43,7 +46,7 @@ def render_page(players, updated):
     """Fill the HTML template with the players' rows and the update time."""
     template = Template(TEMPLATE_FILE.read_text(encoding="utf-8"))
     return template.substitute(
-        rows="\n".join(render_row(p) for p in players),
+        rows="\n".join(render_row(rank, p) for rank, p in enumerate(players, start=1)),
         season_games=SEASON_GAMES,
         updated=html.escape(updated),
     )
