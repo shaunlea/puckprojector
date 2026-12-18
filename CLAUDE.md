@@ -6,14 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Puck Projector (puckprojector.com) is a website that projects NHL players' stats across a full season.
 
-The project is at the planning stage: no code has been written yet. Update this file as the tech stack, commands and structure are decided.
+The site is live at https://puckprojector.com. Update this file when decisions or structure change.
 
 ## Scope (first version)
 
 - Stats: goals, assists and points.
 - Players shown: the top 100 by current points, displayed in order of projected points (highest first).
   - Why choose by current points: choosing by projected points would let players with very few games jump to the top. For example, 3 points in 1 game projects to 252.
-  - This is Claude's reading of the request, and the owner hasn't confirmed it yet.
 - Layout: one table on a single page, styled like a spreadsheet (Excel-style rows and columns), with a black background and white text.
 
 ### Table columns (in this order)
