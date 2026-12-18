@@ -21,7 +21,7 @@ The project is at the planning stage: no code has been written yet. Update this 
 | Column | Contents |
 |---|---|
 | Player name | First and last name |
-| Team | Team code, e.g. EDM |
+| Team | Team code, e.g. EDM. A player traded mid-season shows every team they've played for, joined with "/" (e.g. DET/MTL) in alphabetical order. |
 | Games Played | From the API |
 | Goals | From the API |
 | Assists | From the API |
@@ -73,8 +73,9 @@ The site is static: no server and no database. Once a day, a Python script fetch
 
 - Run all tests: `python3 -m unittest`
 - Run a single test: `python3 -m unittest test_projection.TestProject.test_example_from_spec`
+- Fetch live stats and print the top 100 in the terminal: `python3 fetch_stats.py` (needs internet access; makes 33 API calls)
 
-## Still to decide
+## Code layout
 
-- How to get the list of 32 team codes: either keep a fixed list or fetch it from the API.
-- Which team to show in the Team column for a player traded mid-season (e.g. their current team).
+- `projection.py`: the projection formula (`project()`).
+- `fetch_stats.py`: gets the team codes from `/v1/standings/now`, fetches each team's `club-stats`, merges traded players (`combine_players`), then picks the top 100 by points and orders them by projected points (`top_players`). Keep the network functions (`get_json`, `fetch_*`) separate from the logic functions, so the logic can be tested with fake rows and no internet.
