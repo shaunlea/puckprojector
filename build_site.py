@@ -58,7 +58,7 @@ def main():
         rows.extend(fetch_team_skaters(team))
     players = top_players(combine_players(rows))
 
-    updated = datetime.now(timezone.utc).strftime("%d %B %Y, %H:%M GMT")
+    updated = datetime.now(timezone.utc).strftime("%d %B %Y, %H:%M UTC")
     OUTPUT_FILE.parent.mkdir(exist_ok=True)
     OUTPUT_FILE.write_text(render_page(players, updated), encoding="utf-8")
     print(f"Wrote {len(players)} players to {OUTPUT_FILE}")

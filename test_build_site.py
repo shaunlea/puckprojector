@@ -41,10 +41,10 @@ class TestRenderRow(unittest.TestCase):
 
 class TestRenderPage(unittest.TestCase):
     def test_page_contains_rows_and_update_time(self):
-        page = render_page([player(), player(name="Other Person")], "18 December 2026, 06:00 GMT")
+        page = render_page([player(), player(name="Other Person")], "18 December 2026, 06:00 UTC")
         self.assertEqual(page.count("<tr>"), 3)  # header row + 2 players
         self.assertIn('<td class="rank">2</td><td>Other Person</td>', page)
-        self.assertIn("Updated 18 December 2026, 06:00 GMT", page)
+        self.assertIn("Updated 18 December 2026, 06:00 UTC", page)
         self.assertIn("<th class=\"proj\">pGames</th>", page)
         self.assertIn("<th>Player Name</th>", page)
         self.assertNotIn("pGames (", page)

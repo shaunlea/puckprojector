@@ -37,7 +37,7 @@ Player stats come from the NHL API. This is an unofficial reference for it, writ
 
 Look up endpoints and response formats there rather than guessing them.
 
-Refresh the data once a day at 06:00 GMT.
+Refresh the data once a day at 06:27 UK time (GMT in winter, BST in summer), with a backup refresh at 09:27.
 
 ### Endpoints (tested December 2026, 2026–27 season)
 
@@ -67,7 +67,7 @@ The site is static: no server and no database. Once a day, a Python script fetch
 
 - **Python 3** (`python3` on WSL Ubuntu), using only the standard library (e.g. `urllib.request`, `json`, `unittest`). Ask before adding any packages.
 - **Plain HTML + CSS** for the page, with no JavaScript for now. If interactive features like column sorting are wanted later, switch to a fixed page that loads a `data.json` file with JavaScript.
-- **Hosting:** `.github/workflows/build-site.yml` runs the tests, builds the site and publishes `site/` to GitHub Pages. It runs daily at 06:00 UTC (the same as GMT), on every push to `main`, and from the "Run workflow" button on the repository's Actions tab. The repository is public, and the repository's Pages source must be set to "GitHub Actions".
+- **Hosting:** `.github/workflows/build-site.yml` runs the tests, builds the site and publishes `site/` to GitHub Pages. It runs daily at 06:27 and 09:27 UK time (the 09:27 run is a backup, because GitHub can start scheduled runs hours late or skip them; each is scheduled in both BST and GMT as UTC times, and a `check-time` job lets only the ones matching UK time build), on every push to `main`, and from the "Run workflow" button on the repository's Actions tab. The repository is public, and the repository's Pages source must be set to "GitHub Actions".
 - **Domain:** https://puckprojector.com (registered with Namecheap until January 2028). Namecheap's DNS has 4 A records and 4 AAAA records for GitHub Pages, a `www` CNAME to `shaunlea.github.io.`, and a `_github-pages-challenge-shaunlea` TXT record that verifies the domain with GitHub. Keep the TXT record. The custom domain is set in the repository's Pages settings (no CNAME file is needed when deploying with Actions). Repository: github.com/shaunlea/puckprojector.
 - GitHub turns off scheduled workflows in a public repository after 60 days with no new commits. If the daily update stops, re-enable it on the Actions tab.
 - Pushing uses the owner's SSH key, which Claude's sandbox can't read. The owner runs `git push` themselves.

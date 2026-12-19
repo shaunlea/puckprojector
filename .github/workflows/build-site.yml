@@ -3,9 +3,17 @@
 name: Build and publish site
 
 on:
-  # Every day at 06:00 UTC (the same as GMT). GitHub may start it a few minutes late.
+  # Every day at 06:27 UK time, with a backup at 09:27 in case GitHub starts the
+  # first one late (sometimes by hours) or skips it. Odd minutes are less busy
+  # than the top of the hour, so GitHub tends to start them closer to on time.
+  # GitHub schedules use UTC only, so each UK time needs two entries:
+  # summer (BST) is UTC+1, winter (GMT) is UTC. The "check-time" job below
+  # lets only the ones that match UK time go ahead.
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "27 5 * * *"  # 06:27 BST
+    - cron: "27 6 * * *"  # 06:27 GMT
+    - cron: "27 8 * * *"  # 09:27 BST
+    - cron: "27 9 * * *"  # 09:27 GMT
   # When new code is pushed to the main branch.
   push:
     branches: [main]
@@ -24,7 +32,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Decides whether this run should build. Pushes and the "Run workflow" button
+  # always build. A scheduled run builds only if it is a 06:27 or 09:27
+  # UK-time one: the 05:27 and 08:27 UTC runs during British Summer Time,
+  # the 06:27 and 09:27 UTC runs otherwise.
+  check-time:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          if os.environ["EVENT"] != "schedule":
+              go = True
+          else:
+              summer = bool(datetime.now(ZoneInfo("Europe/London")).dst())
+              if summer:
+                  wanted = ["27 5 * * *", "27 8 * * *"]
+              else:
+                  wanted = ["27 6 * * *", "27 9 * * *"]
+              go = os.environ["CRON"] in wanted
+          print(f"go={'true' if go else 'false'}")
+          EOF
+
   build:
+    needs: check-time
+    if: needs.check-time.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Get the code
