@@ -33,6 +33,11 @@ def fetch_team_skaters(team):
     return skaters
 
 
+def fetch_player(player_id):
+    """Return one player's full NHL profile: bio, draft, career stats and trophies."""
+    return get_json(f"{API_BASE}/player/{player_id}/landing")
+
+
 def combine_players(rows):
     """Merge rows for the same player into one record per player.
 
@@ -44,6 +49,7 @@ def combine_players(rows):
         player_id = row["playerId"]
         if player_id not in players:
             players[player_id] = {
+                "player_id": player_id,
                 "name": f"{row['firstName']['default']} {row['lastName']['default']}",
                 "teams": [],
                 "games_played": 0,

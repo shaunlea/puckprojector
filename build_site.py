@@ -8,12 +8,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from string import Template
 
-from fetch_stats import TOP_N, combine_players, fetch_team_codes, fetch_team_skaters, top_players
+from fetch_stats import (
+    TOP_N,
+    combine_players,
+    fetch_player,
+    fetch_team_codes,
+    fetch_team_skaters,
+    top_players,
+)
+from player_pages import render_player_page
 from projection import SEASON_GAMES
 
 PROJECT_DIR = Path(__file__).parent
 TEMPLATE_FILE = PROJECT_DIR / "templates" / "index.html"
 OUTPUT_FILE = PROJECT_DIR / "site" / "index.html"
+PLAYERS_DIR = PROJECT_DIR / "site" / "players"
+
+
+def player_link(player):
+    """The address of a player's bio page, relative to the main page."""
+    return f"players/{player['player_id']}.html"
 
 
 def check_players(players):
@@ -48,7 +62,8 @@ def render_row(rank, player):
         player["p_assists"],
         player["p_points"],
     ]
-    cells = [f'<td class="rank">{rank}</td>', f"<td>{name}</td>", f"<td>{team}</td>"]
+    name_cell = f'<td><a href="{player_link(player)}">{name}</a></td>'
+    cells = [f'<td class="rank">{rank}</td>', name_cell, f"<td>{team}</td>"]
     cells += [f'<td class="num">{n}</td>' for n in numbers]
     cells += [f'<td class="num proj">{n}</td>' for n in projected]
     return "        <tr>" + "".join(cells) + "</tr>"
@@ -75,6 +90,14 @@ def main():
     OUTPUT_FILE.parent.mkdir(exist_ok=True)
     OUTPUT_FILE.write_text(render_page(players, updated), encoding="utf-8")
     print(f"Wrote {len(players)} players to {OUTPUT_FILE}")
+
+    # One bio page per player: 100 more API calls.
+    PLAYERS_DIR.mkdir(exist_ok=True)
+    for player in players:
+        profile = fetch_player(player["player_id"])
+        page = render_player_page(profile, updated)
+        (PLAYERS_DIR / f"{player['player_id']}.html").write_text(page, encoding="utf-8")
+    print(f"Wrote {len(players)} player pages to {PLAYERS_DIR}")
 
 
 if __name__ == "__main__":

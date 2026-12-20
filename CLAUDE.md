@@ -16,6 +16,8 @@ The site is live at https://puckprojector.com. Update this file when decisions o
 - Layout: one table on a single page, styled like a spreadsheet (Excel-style rows and columns), with a black background and white text.
 - Mobile: the row-number and Player Name columns are frozen (like Excel's Freeze Panes), so they stay in view when the table scrolls sideways. Screens under 600px wide get less padding and smaller text.
 - Sharing: the page has a meta description, an SVG puck favicon (a data URL in the template) and Open Graph tags for link previews. There's no preview image yet, which would need a PNG.
+- Player pages: each name in the table links to `players/{playerId}.html`, a bio page with a pixel-art portrait, team, number, position, shooting hand, birth date and place, height and weight, draft details ("Undrafted" if none), NHL regular-season stats by season with a career total, and NHL trophies. There's no written bio: no free source has records or personal stories, and hand-written ones would go stale as players enter the top 100.
+  - Portrait (16-bit sprite style, chosen from a preview of three styles): the official NHL headshot drawn onto a 32 × 32 canvas, shown at 192 × 192 with `image-rendering: pixelated`, through an SVG filter (`#sprite` in `templates/player.html`) that cuts it to 64 colours and adds a black outline, on a flat blue (#3a7bd5) background. Call the style "retro 16-bit", not after a specific game. The headshots are the NHL's images.
 - Sorting: the table starts in pPoints order. Clicking a column heading sorts by that column (numbers highest first, text A–Z), and clicking it again reverses the order. The row numbers stay 1–100.
 
 ### Table columns (in this order)
@@ -46,6 +48,7 @@ Refresh the data once a day at 06:27 UK time (GMT in winter, BST in summer), wit
 
 - **Use this one:** `https://api-web.nhle.com/v1/club-stats/{TEAM}/now`, e.g. `.../club-stats/EDM/now`. Its `skaters` array gives each player's `playerId`, `firstName.default`, `lastName.default`, `positionCode`, `gamesPlayed`, `goals`, `assists` and `points`. It covers one team per call, so fetch all 32 teams, combine the results, sort by points and keep the top 100.
 - A player traded mid-season appears on more than one team, and each team only shows the stats they earned there. Add up a player's rows by `playerId` before sorting.
+- **Player pages:** `https://api-web.nhle.com/v1/player/{playerId}/landing` gives `position`, `sweaterNumber`, `shootsCatches`, `birthDate`, `birthCity`, `heightInCentimeters` etc., `draftDetails` (missing for undrafted players), `headshot` (a 336 × 336 PNG with a see-through background), `seasonTotals` (every league and playoffs: keep `leagueAbbrev == "NHL"` and `gameTypeId == 2` for the NHL regular season; a traded season has one row per team, ordered by `sequence`), `careerTotals.regularSeason` and `awards`.
 - `https://api-web.nhle.com/v1/skater-stats-leaders/current?categories=points&limit=100` returns the top scorers. It gives only one `value` per player (no games played, goals or assists), so it isn't enough on its own.
 - `https://api.nhle.com/stats/rest/en/skater/summary` returned "Unsupported request" errors for every query we tried, so don't use it.
 
@@ -81,7 +84,7 @@ The site is static: no server and no database. Once a day, a Python script fetch
 - Run all tests: `python3 -m unittest`
 - Run a single test: `python3 -m unittest test_projection.TestProject.test_example_from_spec`
 - Fetch live stats and print the top 100 in the terminal: `python3 fetch_stats.py` (needs internet access; makes 33 API calls)
-- Build the website: `python3 build_site.py` writes `site/index.html` (also needs internet access)
+- Build the website: `python3 build_site.py` writes `site/index.html` and `site/players/*.html` (needs internet access; 133 API calls, about 40 seconds)
 - View the built page: open `\\wsl.localhost\Ubuntu\home\shaun\code\puckprojector\site\index.html` in a Windows browser. This WSL has interop and automount turned off in `/etc/wsl.conf`, so commands like `explorer.exe` and `/mnt/c` paths don't work from WSL.
 
 ## Code layout
@@ -89,5 +92,7 @@ The site is static: no server and no database. Once a day, a Python script fetch
 - `projection.py`: the projection formula (`project()`).
 - `fetch_stats.py`: gets the team codes from `/v1/standings/now`, fetches each team's `club-stats`, merges traded players (`combine_players`), then picks the top 100 by points and orders them by projected points (`top_players`). Keep the network functions (`get_json`, `fetch_*`) separate from the logic functions, so the logic can be tested with fake rows and no internet.
 - `templates/index.html`: the page layout, Excel-style CSS and the column-sorting script. Placeholders like `${rows}`, `${updated}` and `${season_games}` are filled in by Python's `string.Template`. In this file, a literal `$` must be written as `$$`.
-- `build_site.py`: fetches the data (using `fetch_stats.py`), checks it looks sane (`check_players`: at least 100 players, not all on 0 points; otherwise it raises an error, the build fails and the live site keeps the previous page), turns each player into a table row (`render_row`, which HTML-escapes names), fills the template (`render_page`) and writes `site/index.html`.
+- `player_pages.py`: turns a player's `landing` profile into a bio page (`render_player_page`) using `templates/player.html`. No network code, so it's tested with fake profiles.
+- `templates/player.html`: the bio page layout, its own CSS (it doesn't share the main page's stylesheet) and the pixel-portrait script.
+- `build_site.py`: fetches the data (using `fetch_stats.py`), checks it looks sane (`check_players`: at least 100 players, not all on 0 points; otherwise it raises an error, the build fails and the live site keeps the previous page), turns each player into a table row (`render_row`, which HTML-escapes names), fills the template (`render_page`) and writes `site/index.html`, then fetches each player's profile (`fetch_player`) and writes their page to `site/players/`.
 - `site/` is generated output and is git-ignored. Don't edit it by hand.

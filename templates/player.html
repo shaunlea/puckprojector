@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${name}: Puck Projector</title>
+<meta name="description" content="${name}: NHL career stats, draft details and trophies.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23fff'/><path d='M5 13v6c0 3 5 5.5 11 5.5s11-2.5 11-5.5v-6z' fill='%23111'/><ellipse cx='16' cy='13' rx='11' ry='5.5' fill='%23444'/></svg>">
+<style>
+  body {
+    margin: 0;
+    padding: 24px;
+    font-family: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    color: #fff;
+    background: #000;
+  }
+  .page {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+  a {
+    color: #fff;
+  }
+  .back {
+    display: inline-block;
+    margin-bottom: 16px;
+    color: #bbb;
+  }
+  /* Portrait on the left, name and facts on the right; stacked on phones. */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+  /* The 16-bit sprite portrait. The headshot is drawn onto a tiny 32 x 32
+     canvas, then shown 6 times bigger with sharp, blocky pixels. The flat
+     blue background is on the frame, not the canvas, so the sprite filter
+     (defined in the <svg> below) only changes the player. */
+  .portrait-frame {
+    flex: none;
+    width: 192px;
+    height: 192px;
+    overflow: hidden;
+    background: #3a7bd5;
+    border: 4px solid #fff;
+    box-shadow: 6px 6px 0 #444;
+  }
+  .portrait {
+    display: block;
+    width: 192px;
+    height: 192px;
+    image-rendering: pixelated;
+    filter: url(#sprite);
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .number {
+    color: #999;
+    font-weight: 400;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 16px;
+    margin: 12px 0 0;
+  }
+  dt {
+    color: #999;
+  }
+  dd {
+    margin: 0;
+  }
+  h2 {
+    margin: 24px 0 8px;
+    font-size: 20px;
+  }
+  .sheet {
+    overflow-x: auto;
+    border: 1px solid #555;
+  }
+  table {
+    border-collapse: collapse;
+    white-space: nowrap;
+  }
+  th, td {
+    border: 1px solid #3a3a3a;
+    padding: 3px 10px;
+  }
+  thead th {
+    background: #262626;
+    font-weight: 600;
+  }
+  td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  tr.total td {
+    background: #0f2614;
+    font-weight: 600;
+  }
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    line-height: 1.6;
+  }
+  .seasons, .none, .note {
+    color: #bbb;
+  }
+  .note {
+    margin-top: 24px;
+    font-size: 13px;
+  }
+  @media (max-width: 600px) {
+    body {
+      padding: 12px 8px;
+      font-size: 14px;
+    }
+    h1 {
+      font-size: 26px;
+    }
+    th, td {
+      padding: 3px 6px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <a class="back" href="../">&larr; Back to the projections</a>
+
+  <!-- The sprite filter: only 64 colours (4 levels each of red, green and
+       blue), no half-see-through edges, and a black outline one sprite-pixel
+       thick (6 screen pixels, because the sprite is shown 6 times bigger). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="sprite" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feComponentTransfer in="SourceGraphic" result="poster">
+        <feFuncR type="discrete" tableValues="0 0.33 0.67 1"/>
+        <feFuncG type="discrete" tableValues="0 0.33 0.67 1"/>
+        <feFuncB type="discrete" tableValues="0 0.33 0.67 1"/>
+        <feFuncA type="discrete" tableValues="0 1"/>
+      </feComponentTransfer>
+      <feMorphology in="poster" operator="dilate" radius="6" result="thick"/>
+      <feFlood flood-color="#000"/>
+      <feComposite in2="thick" operator="in" result="outline"/>
+      <feMerge><feMergeNode in="outline"/><feMergeNode in="poster"/></feMerge>
+    </filter>
+  </svg>
+
+  <div class="header">
+    <div class="portrait-frame">
+      <canvas class="portrait" width="32" height="32" data-src="${headshot}"
+              role="img" aria-label="16-bit style portrait of ${name}"></canvas>
+    </div>
+    <div>
+      <h1>${name} <span class="number">${number}</span></h1>
+      <dl>
+${facts}
+      </dl>
+    </div>
+  </div>
+
+  <h2>NHL career: regular season</h2>
+  <div class="sheet">
+    <table>
+      <thead>
+        <tr>
+          <th>Season</th>
+          <th>Team</th>
+          <th>Games Played</th>
+          <th>Goals</th>
+          <th>Assists</th>
+          <th>Points</th>
+          <th>+/-</th>
+          <th>PIM</th>
+        </tr>
+      </thead>
+      <tbody>
+${career_rows}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Trophies</h2>
+  ${trophies}
+
+  <p class="note">Updated ${updated}. Stats from the NHL.</p>
+</div>
+<script>
+  // Draw the headshot onto the tiny canvas. The browser averages the photo's
+  // pixels down to 32 x 32, and CSS shows each one as a 6 x 6 block.
+  (function () {
+    var canvas = document.querySelector(".portrait");
+    var photo = new Image();
+    photo.onload = function () {
+      var context = canvas.getContext("2d");
+      context.imageSmoothingQuality = "high";
+      context.drawImage(photo, 0, 0, canvas.width, canvas.height);
+    };
+    photo.src = canvas.getAttribute("data-src");
+  })();
+</script>
+</body>
+</html>

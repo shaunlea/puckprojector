@@ -6,9 +6,9 @@
 <title>Puck Projector: NHL full-season projections</title>
 <meta name="description" content="Goals, assists and points for the NHL's top 100 scorers, projected over a full ${season_games}-game season. Updated every morning.">
 <link rel="canonical" href="https://puckprojector.com/">
-<!-- Tab icon: a black hockey puck on a green square, drawn in SVG.
+<!-- Tab icon: a black hockey puck on a white square, drawn in SVG.
      Inside the data URL, # is written as %23. -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231c4024'/><path d='M5 13v6c0 3 5 5.5 11 5.5s11-2.5 11-5.5v-6z' fill='%23111'/><ellipse cx='16' cy='13' rx='11' ry='5.5' fill='%23444'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23fff'/><path d='M5 13v6c0 3 5 5.5 11 5.5s11-2.5 11-5.5v-6z' fill='%23111'/><ellipse cx='16' cy='13' rx='11' ry='5.5' fill='%23444'/></svg>">
 <!-- Link previews when the site is shared in chat apps and social media. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Puck Projector">
@@ -88,6 +88,15 @@
   }
   tbody tr:hover td {
     background: #3d3500;
+  }
+  /* Player names link to their bio pages. */
+  td a {
+    color: #fff;
+    text-decoration: none;
+  }
+  td a:hover,
+  td a:focus-visible {
+    text-decoration: underline;
   }
   /* Freeze the row numbers and player names, like Excel's "Freeze Panes",
      so they stay in view when the table scrolls sideways on a phone.
