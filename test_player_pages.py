@@ -2,6 +2,7 @@ import unittest
 
 from player_pages import (
     birthplace,
+    milestone_projections,
     draft_text,
     nhl_seasons,
     ordinal,
@@ -105,6 +106,30 @@ class TestCareer(unittest.TestCase):
         self.assertEqual(trophies(profile()), [("Hart Memorial Trophy", ["2016–17", "2020–21"])])
 
 
+class TestMilestoneProjections(unittest.TestCase):
+    def test_milestones(self):
+        # 100 goals and 150 assists in 400 games: 0.25 and 0.375 per game.
+        total = {"gamesPlayed": 400, "goals": 100, "assists": 150, "points": 250}
+        self.assertEqual(milestone_projections(total), [
+            (1000, 250, 375, 625),
+            (1250, 313, 469, 782),   # 312.5 and 468.75 round up
+            (1500, 375, 563, 938),   # 562.5 rounds up
+            (1750, 438, 656, 1094),  # 437.5 rounds up
+        ])
+
+    def test_points_are_goals_plus_assists(self):
+        # 1 goal and 1 assist in 8 games, to 1,000 games: 125 + 125.
+        total = {"gamesPlayed": 8, "goals": 1, "assists": 1, "points": 2}
+        self.assertEqual(milestone_projections(total)[0], (1000, 125, 125, 250))
+
+    def test_milestones_already_passed_are_skipped(self):
+        total = {"gamesPlayed": 1250, "goals": 500, "assists": 700, "points": 1200}
+        self.assertEqual([p[0] for p in milestone_projections(total)], [1500, 1750])
+
+    def test_no_games(self):
+        self.assertEqual(milestone_projections({"gamesPlayed": 0, "goals": 0, "assists": 0, "points": 0}), [])
+
+
 class TestRenderPlayerPage(unittest.TestCase):
     def test_page_contents(self):
         page = render_player_page(profile(), "20 December 2026, 06:30 UTC")
@@ -116,6 +141,14 @@ class TestRenderPlayerPage(unittest.TestCase):
         self.assertIn("<td>2015–16</td><td>Edmonton Oilers</td>", page)
         self.assertIn('<tr class="total"><td>Career</td>', page)
         self.assertIn("Hart Memorial Trophy ×2", page)
+        # Career: 40 games, 8 goals, 140 assists.
+        self.assertIn('<tr class="pace"><td>1,000 games</td><td>Projected</td>'
+                      '<td class="num">1000</td><td class="num">200</td><td class="num">3500</td>'
+                      '<td class="num">3700</td>', page)
+        self.assertEqual(page.count('class="pace"'), 4)
+        self.assertNotIn("Per game", page)
+        self.assertNotIn("PIM", page)
+        self.assertNotIn("+/-", page)
         self.assertEqual(page.count("<tr>"), 3)  # header row + 2 NHL seasons
 
     def test_no_trophies(self):

@@ -10,6 +10,8 @@ from datetime import date
 from pathlib import Path
 from string import Template
 
+from projection import project
+
 TEMPLATE_FILE = Path(__file__).parent / "templates" / "player.html"
 
 POSITIONS = {
@@ -19,6 +21,10 @@ POSITIONS = {
     "D": "Defence",
     "G": "Goaltender",
 }
+
+# Career lengths to project to. The NHL record is 1,779 games (Patrick
+# Marleau), so 2,000 would be beyond anyone who has ever played.
+MILESTONES = (1000, 1250, 1500, 1750)
 
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
@@ -101,12 +107,42 @@ def trophies(profile):
 
 def stats_cells(stats):
     """The numbers for one row of the career table, in column order."""
-    keys = ["gamesPlayed", "goals", "assists", "points", "plusMinus", "pim"]
+    keys = ["gamesPlayed", "goals", "assists", "points"]
     return "".join(f'<td class="num">{stats.get(k, 0)}</td>' for k in keys)
 
 
+def milestone_projections(total):
+    """Projected career totals at each milestone the player hasn't reached yet.
+
+    Returns a list of (games, goals, assists, points). Projected points are
+    projected goals plus projected assists, as on the main page. A player
+    with no games gets an empty list.
+    """
+    games = total.get("gamesPlayed", 0)
+    if games == 0:
+        return []
+    projections = []
+    for milestone in MILESTONES:
+        if milestone <= games:
+            continue  # already played that many: real totals beat a projection
+        goals = project(total["goals"], games, milestone)
+        assists = project(total["assists"], games, milestone)
+        projections.append((milestone, goals, assists, goals + assists))
+    return projections
+
+
+def render_milestone_rows(total):
+    """Rows for the bottom of the career table, one per milestone."""
+    rows = []
+    for games, goals, assists, points in milestone_projections(total):
+        numbers = "".join(f'<td class="num">{n}</td>' for n in (games, goals, assists, points))
+        rows.append(f'        <tr class="pace"><td>{games:,} games</td><td>Projected</td>{numbers}</tr>')
+    return rows
+
+
 def render_career_table(profile):
-    """Season-by-season NHL regular-season rows, then a career total row."""
+    """Season-by-season NHL regular-season rows, a career total row, then
+    projections to career milestones."""
     rows = []
     for s in nhl_seasons(profile):
         team = html.escape(s["teamName"]["default"])
@@ -119,6 +155,7 @@ def render_career_table(profile):
         rows.append(
             f'        <tr class="total"><td>Career</td><td></td>{stats_cells(total)}</tr>'
         )
+        rows += render_milestone_rows(total)
     return "\n".join(rows)
 
 

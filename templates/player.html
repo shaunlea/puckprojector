@@ -81,7 +81,11 @@
     margin: 24px 0 8px;
     font-size: 20px;
   }
+  /* The box around the table hugs the table, rather than stretching to the
+     page's width (which the portrait and facts above can make wider). */
   .sheet {
+    width: fit-content;
+    max-width: 100%;
     overflow-x: auto;
     border: 1px solid #555;
   }
@@ -102,8 +106,13 @@
     font-variant-numeric: tabular-nums;
   }
   tr.total td {
-    background: #0f2614;
+    background: #262626;
     font-weight: 600;
+  }
+  /* Projections to career milestones, in the same green as the main page's
+     projected columns. */
+  tr.pace td {
+    background: #0f2614;
   }
   ul {
     margin: 0;
@@ -177,8 +186,6 @@ ${facts}
           <th>Goals</th>
           <th>Assists</th>
           <th>Points</th>
-          <th>+/-</th>
-          <th>PIM</th>
         </tr>
       </thead>
       <tbody>
