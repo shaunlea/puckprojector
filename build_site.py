@@ -8,12 +8,24 @@ from datetime import datetime, timezone
 from pathlib import Path
 from string import Template
 
-from fetch_stats import combine_players, fetch_team_codes, fetch_team_skaters, top_players
+from fetch_stats import TOP_N, combine_players, fetch_team_codes, fetch_team_skaters, top_players
 from projection import SEASON_GAMES
 
 PROJECT_DIR = Path(__file__).parent
 TEMPLATE_FILE = PROJECT_DIR / "templates" / "index.html"
 OUTPUT_FILE = PROJECT_DIR / "site" / "index.html"
+
+
+def check_players(players):
+    """Stop the build if the data looks broken, so the live site keeps yesterday's table.
+
+    The NHL API is unofficial and could return an empty or half-filled answer.
+    Raising an error fails the GitHub Actions build, which skips publishing.
+    """
+    if len(players) < TOP_N:
+        raise ValueError(f"Expected {TOP_N} players but got {len(players)}: not publishing.")
+    if sum(p["points"] for p in players) == 0:
+        raise ValueError("Every player has 0 points: not publishing.")
 
 
 def render_row(rank, player):
@@ -57,6 +69,7 @@ def main():
     for team in fetch_team_codes():
         rows.extend(fetch_team_skaters(team))
     players = top_players(combine_players(rows))
+    check_players(players)
 
     updated = datetime.now(timezone.utc).strftime("%d %B %Y, %H:%M UTC")
     OUTPUT_FILE.parent.mkdir(exist_ok=True)

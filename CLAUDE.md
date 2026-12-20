@@ -14,6 +14,8 @@ The site is live at https://puckprojector.com. Update this file when decisions o
 - Players shown: the top 100 by current points, displayed in order of projected points (highest first).
   - Why choose by current points: choosing by projected points would let players with very few games jump to the top. For example, 3 points in 1 game projects to 252.
 - Layout: one table on a single page, styled like a spreadsheet (Excel-style rows and columns), with a black background and white text.
+- Mobile: the row-number and Player Name columns are frozen (like Excel's Freeze Panes), so they stay in view when the table scrolls sideways. Screens under 600px wide get less padding and smaller text.
+- Sharing: the page has a meta description, an SVG puck favicon (a data URL in the template) and Open Graph tags for link previews. There's no preview image yet, which would need a PNG.
 - Sorting: the table starts in pPoints order. Clicking a column heading sorts by that column (numbers highest first, text A–Z), and clicking it again reverses the order. The row numbers stay 1–100.
 
 ### Table columns (in this order)
@@ -87,5 +89,5 @@ The site is static: no server and no database. Once a day, a Python script fetch
 - `projection.py`: the projection formula (`project()`).
 - `fetch_stats.py`: gets the team codes from `/v1/standings/now`, fetches each team's `club-stats`, merges traded players (`combine_players`), then picks the top 100 by points and orders them by projected points (`top_players`). Keep the network functions (`get_json`, `fetch_*`) separate from the logic functions, so the logic can be tested with fake rows and no internet.
 - `templates/index.html`: the page layout, Excel-style CSS and the column-sorting script. Placeholders like `${rows}`, `${updated}` and `${season_games}` are filled in by Python's `string.Template`. In this file, a literal `$` must be written as `$$`.
-- `build_site.py`: fetches the data (using `fetch_stats.py`), turns each player into a table row (`render_row`, which HTML-escapes names), fills the template (`render_page`) and writes `site/index.html`.
+- `build_site.py`: fetches the data (using `fetch_stats.py`), checks it looks sane (`check_players`: at least 100 players, not all on 0 points; otherwise it raises an error, the build fails and the live site keeps the previous page), turns each player into a table row (`render_row`, which HTML-escapes names), fills the template (`render_page`) and writes `site/index.html`.
 - `site/` is generated output and is git-ignored. Don't edit it by hand.

@@ -1,7 +1,7 @@
 import re
 import unittest
 
-from build_site import render_page, render_row
+from build_site import check_players, render_page, render_row
 
 
 def player(name="Sam Example", teams=("EDM",)):
@@ -17,6 +17,20 @@ def player(name="Sam Example", teams=("EDM",)):
         "p_assists": 126,
         "p_points": 168,
     }
+
+
+class TestCheckPlayers(unittest.TestCase):
+    def test_full_list_passes(self):
+        check_players([player() for _ in range(100)])  # no error
+
+    def test_too_few_players_fails(self):
+        with self.assertRaises(ValueError):
+            check_players([player() for _ in range(99)])
+
+    def test_all_zero_points_fails(self):
+        nobody = dict(player(), points=0)
+        with self.assertRaises(ValueError):
+            check_players([nobody] * 100)
 
 
 class TestRenderRow(unittest.TestCase):
