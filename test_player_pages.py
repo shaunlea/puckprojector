@@ -1,7 +1,10 @@
 import unittest
 
 from player_pages import (
+    FACIAL_HAIR_STYLES,
+    TEMPLATE_FILE,
     birthplace,
+    facial_hair,
     milestone_projections,
     draft_text,
     nhl_seasons,
@@ -33,6 +36,7 @@ def season(season_id, league="NHL", game_type=2, team="Edmonton Oilers", sequenc
 def profile(**changes):
     """Build a fake player profile shaped like /v1/player/{id}/landing."""
     data = {
+        "playerId": 8478402,
         "firstName": {"default": "Sam"},
         "lastName": {"default": "Example"},
         "sweaterNumber": 97,
@@ -130,6 +134,25 @@ class TestMilestoneProjections(unittest.TestCase):
         self.assertEqual(milestone_projections({"gamesPlayed": 0, "goals": 0, "assists": 0, "points": 0}), [])
 
 
+class TestFacialHair(unittest.TestCase):
+    def test_same_player_always_gets_the_same_look(self):
+        self.assertEqual(facial_hair(8478402), facial_hair(8478402))
+
+    def test_picks_a_known_style(self):
+        for player_id in range(8470000, 8470050):
+            self.assertIn(facial_hair(player_id), FACIAL_HAIR_STYLES)
+
+    def test_every_style_has_a_shape_in_the_template(self):
+        # The shapes are drawn by the script in templates/player.html.
+        template = TEMPLATE_FILE.read_text(encoding="utf-8")
+        for style in FACIAL_HAIR_STYLES:
+            self.assertIn(f'"{style}": [', template)
+
+    def test_every_style_gets_used(self):
+        styles = {facial_hair(player_id) for player_id in range(8470000, 8470100)}
+        self.assertEqual(styles, set(FACIAL_HAIR_STYLES))
+
+
 class TestRenderPlayerPage(unittest.TestCase):
     def test_page_contents(self):
         page = render_player_page(profile(), "20 December 2026, 06:30 UTC")
@@ -138,6 +161,8 @@ class TestRenderPlayerPage(unittest.TestCase):
         self.assertIn("<dd>13 January 1997, Richmond Hill, ON, CAN</dd>", page)
         self.assertIn("<dd>2015 by EDM: round 1, 1st overall</dd>", page)
         self.assertIn('data-src="https://assets.nhle.com/mugs/nhl/20262027/EDM/1.png"', page)
+        self.assertIn(f'data-beard="{facial_hair(8478402)}"', page)
+        self.assertIn("drawShape(context, CHRISTMAS_HAT);", page)
         self.assertIn("<td>2015–16</td><td>Edmonton Oilers</td>", page)
         self.assertIn('<tr class="total"><td>Career</td>', page)
         self.assertIn("Hart Memorial Trophy ×2", page)

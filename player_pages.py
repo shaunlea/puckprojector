@@ -6,6 +6,7 @@ can be tested with a hand-made profile.
 """
 
 import html
+import random
 from datetime import date
 from pathlib import Path
 from string import Template
@@ -25,6 +26,10 @@ POSITIONS = {
 # Career lengths to project to. The NHL record is 1,779 games (Patrick
 # Marleau), so 2,000 would be beyond anyone who has ever played.
 MILESTONES = (1000, 1250, 1500, 1750)
+
+# Pixel facial hair drawn onto the portraits, always in black. The shapes
+# are in templates/player.html.
+FACIAL_HAIR_STYLES = ("handlebar", "curly", "goatee", "big-beard")
 
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
@@ -174,6 +179,15 @@ def render_trophies(profile):
     return "<ul>\n" + "\n".join(items) + "\n  </ul>"
 
 
+def facial_hair(player_id):
+    """Pick a facial hair style for a player, e.g. 'goatee'.
+
+    The pick is random but seeded by the player's ID, so each player keeps
+    the same look every day instead of changing on every build.
+    """
+    return random.Random(player_id).choice(FACIAL_HAIR_STYLES)
+
+
 def render_player_page(profile, updated):
     """Fill the player template with one player's profile."""
     name = f"{profile['firstName']['default']} {profile['lastName']['default']}"
@@ -189,9 +203,11 @@ def render_player_page(profile, updated):
     facts_html = "\n".join(
         f"    <dt>{label}</dt><dd>{html.escape(value)}</dd>" for label, value in facts if value
     )
+    beard = facial_hair(profile["playerId"])
     template = Template(TEMPLATE_FILE.read_text(encoding="utf-8"))
     return template.substitute(
         name=html.escape(name),
+        beard=beard,
         number=f"#{number}" if number else "",
         headshot=html.escape(profile.get("headshot", "")),
         facts=facts_html,

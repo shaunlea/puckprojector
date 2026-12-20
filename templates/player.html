@@ -165,6 +165,7 @@
   <div class="header">
     <div class="portrait-frame">
       <canvas class="portrait" width="32" height="32" data-src="${headshot}"
+              data-beard="${beard}"
               role="img" aria-label="16-bit style portrait of ${name}"></canvas>
     </div>
     <div>
@@ -202,6 +203,85 @@ ${career_rows}
 <script>
   // Draw the headshot onto the tiny canvas. The browser averages the photo's
   // pixels down to 32 x 32, and CSS shows each one as a 6 x 6 block.
+  //
+  // Then draw the player's facial hair and a Christmas hat on top, one sprite
+  // pixel at a time. NHL headshots are all framed the same way, so on the
+  // 32 x 32 sprite the top of the head is always at row 7, the face spans
+  // columns 11 to 20, and the mouth is at about row 18.
+  //
+  // Each shape is [left column, top row, rows of pixels]. In the rows, a
+  // letter is a coloured pixel (see COLOURS) and "." leaves the picture
+  // showing. The colours sit on the sprite filter's 4 levels (0, 85, 170,
+  // 255 for each of red, green and blue), so they come out as written.
+  var COLOURS = {
+    "#": "#000000",  // facial hair: black
+    "R": "#ff0000",  // hat: red
+    "W": "#ffffff"   // hat: white brim and bobble
+  };
+
+  var FACIAL_HAIR = {
+    "handlebar": [11, 15, [
+      "#........#",
+      "##......##",
+      ".########."
+    ]],
+    "curly": [11, 16, [
+      "...####...",
+      ".########.",
+      "#.#....#.#",
+      ".#......#."
+    ]],
+    "goatee": [11, 17, [
+      "...####...",
+      "...#..#...",
+      "...####...",
+      "....##...."
+    ]],
+    "big-beard": [11, 12, [
+      "##......##",
+      "##......##",
+      "##......##",
+      "###....###",
+      "####..####",
+      "##########",
+      "####..####",
+      "##########",
+      "##########",
+      ".########.",
+      "..######..",
+      "...####..."
+    ]]
+  };
+
+  // The same Santa hat for everyone: the brim covers rows 7 and 8 (the top
+  // of the hair) and the red part rises into the empty space above the head.
+  var CHRISTMAS_HAT = [10, 0, [
+    "..........WW",
+    "........RRWW",
+    ".......RRR..",
+    "......RRRR..",
+    ".....RRRRR..",
+    "....RRRRRR..",
+    "..RRRRRRRRR.",
+    "WWWWWWWWWWWW",
+    "WWWWWWWWWWWW"
+  ]];
+
+  function drawShape(context, shape) {
+    var left = shape[0];
+    var top = shape[1];
+    var rows = shape[2];
+    for (var y = 0; y < rows.length; y++) {
+      for (var x = 0; x < rows[y].length; x++) {
+        var colour = COLOURS[rows[y].charAt(x)];
+        if (colour) {
+          context.fillStyle = colour;
+          context.fillRect(left + x, top + y, 1, 1);
+        }
+      }
+    }
+  }
+
   (function () {
     var canvas = document.querySelector(".portrait");
     var photo = new Image();
@@ -209,6 +289,12 @@ ${career_rows}
       var context = canvas.getContext("2d");
       context.imageSmoothingQuality = "high";
       context.drawImage(photo, 0, 0, canvas.width, canvas.height);
+
+      var beard = FACIAL_HAIR[canvas.getAttribute("data-beard")];
+      if (beard) {
+        drawShape(context, beard);
+      }
+      drawShape(context, CHRISTMAS_HAT);
     };
     photo.src = canvas.getAttribute("data-src");
   })();
