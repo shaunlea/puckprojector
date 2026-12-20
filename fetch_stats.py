@@ -61,11 +61,15 @@ def combine_players(rows):
 
 
 def add_projections(player):
-    """Add projected goals, assists and points to a player record."""
+    """Add projected goals, assists and points to a player record.
+
+    Projected points are projected goals plus projected assists, so the
+    three projected columns always add up on the page.
+    """
     games = player["games_played"]
     player["p_goals"] = project(player["goals"], games)
     player["p_assists"] = project(player["assists"], games)
-    player["p_points"] = project(player["points"], games)
+    player["p_points"] = player["p_goals"] + player["p_assists"]
     return player
 
 

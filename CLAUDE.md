@@ -14,6 +14,7 @@ The site is live at https://puckprojector.com. Update this file when decisions o
 - Players shown: the top 100 by current points, displayed in order of projected points (highest first).
   - Why choose by current points: choosing by projected points would let players with very few games jump to the top. For example, 3 points in 1 game projects to 252.
 - Layout: one table on a single page, styled like a spreadsheet (Excel-style rows and columns), with a black background and white text.
+- Sorting: the table starts in pPoints order. Clicking a column heading sorts by that column (numbers highest first, text A–Z), and clicking it again reverses the order. The row numbers stay 1–100.
 
 ### Table columns (in this order)
 
@@ -29,7 +30,7 @@ The site is live at https://puckprojector.com. Update this file when decisions o
 | pGames | Games in a full season: always 84 |
 | pGoals | Projected goals |
 | pAssists | Projected assists |
-| pPoints | Projected points (the column the table is sorted by) |
+| pPoints | Projected points: pGoals + pAssists (the column the table is sorted by at first) |
 
 ## Data source
 
@@ -48,7 +49,7 @@ Refresh the data once a day at 06:27 UK time (GMT in winter, BST in summer), wit
 
 ## Projection formula
 
-Apply the same formula to goals, assists and points:
+Apply this formula to goals and assists:
 
 ```
 projected = (stat / games played) × total games in season
@@ -58,6 +59,7 @@ projected = (stat / games played) × total games in season
 - Round the result to the nearest whole number, with exact halves rounding up (e.g. 20.5 → 21). Don't use Python's built-in `round()`, which rounds halves to the nearest even number (20.5 → 20).
 - A player with 0 games played projects to 0, which avoids dividing by zero.
 - Example: 40 points in 20 games → 40 / 20 = 2 → 2 × 84 = 168 projected points.
+- **Projected points = projected goals + projected assists**, so the three projected columns always add up. This can differ by 1 from projecting points directly, because goals and assists are each rounded first (e.g. 1 goal and 1 assist in 8 games → 11 + 11 = 22, not 21).
 
 Keep this calculation in a single function that can be tested, and have every page use it rather than repeating the maths.
 
@@ -66,7 +68,7 @@ Keep this calculation in a single function that can be tested, and have every pa
 The site is static: no server and no database. Once a day, a Python script fetches the stats and fills them into a fixed HTML template, producing a finished `index.html`.
 
 - **Python 3** (`python3` on WSL Ubuntu), using only the standard library (e.g. `urllib.request`, `json`, `unittest`). Ask before adding any packages.
-- **Plain HTML + CSS** for the page, with no JavaScript for now. If interactive features like column sorting are wanted later, switch to a fixed page that loads a `data.json` file with JavaScript.
+- **Plain HTML + CSS** for the page, plus a small inline script in the template that sorts the table when a heading is clicked. Python still writes every row into the HTML, so the page still works without JavaScript (in pPoints order, just not sortable). No JavaScript libraries.
 - **Hosting:** `.github/workflows/build-site.yml` runs the tests, builds the site and publishes `site/` to GitHub Pages. It runs daily at 06:27 and 09:27 UK time (the 09:27 run is a backup, because GitHub can start scheduled runs hours late or skip them; each is scheduled in both BST and GMT as UTC times, and a `check-time` job lets only the ones matching UK time build), on every push to `main`, and from the "Run workflow" button on the repository's Actions tab. The repository is public, and the repository's Pages source must be set to "GitHub Actions".
 - **Domain:** https://puckprojector.com (registered with Namecheap until January 2028). Namecheap's DNS has 4 A records and 4 AAAA records for GitHub Pages, a `www` CNAME to `shaunlea.github.io.`, and a `_github-pages-challenge-shaunlea` TXT record that verifies the domain with GitHub. Keep the TXT record. The custom domain is set in the repository's Pages settings (no CNAME file is needed when deploying with Actions). Repository: github.com/shaunlea/puckprojector.
 - GitHub turns off scheduled workflows in a public repository after 60 days with no new commits. If the daily update stops, re-enable it on the Actions tab.
@@ -84,6 +86,6 @@ The site is static: no server and no database. Once a day, a Python script fetch
 
 - `projection.py`: the projection formula (`project()`).
 - `fetch_stats.py`: gets the team codes from `/v1/standings/now`, fetches each team's `club-stats`, merges traded players (`combine_players`), then picks the top 100 by points and orders them by projected points (`top_players`). Keep the network functions (`get_json`, `fetch_*`) separate from the logic functions, so the logic can be tested with fake rows and no internet.
-- `templates/index.html`: the page layout and Excel-style CSS. Placeholders like `${rows}`, `${updated}` and `${season_games}` are filled in by Python's `string.Template`. In this file, a literal `$` must be written as `$$`.
+- `templates/index.html`: the page layout, Excel-style CSS and the column-sorting script. Placeholders like `${rows}`, `${updated}` and `${season_games}` are filled in by Python's `string.Template`. In this file, a literal `$` must be written as `$$`.
 - `build_site.py`: fetches the data (using `fetch_stats.py`), turns each player into a table row (`render_row`, which HTML-escapes names), fills the template (`render_page`) and writes `site/index.html`.
 - `site/` is generated output and is git-ignored. Don't edit it by hand.

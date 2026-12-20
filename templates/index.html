@@ -76,6 +76,20 @@
   tbody tr:hover td {
     background: #3d3500;
   }
+  /* Column headings are buttons that sort the table when clicked. */
+  th button {
+    all: inherit;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  th button:hover,
+  th button:focus-visible {
+    text-decoration: underline;
+  }
+  /* An arrow shows which column is sorted, and which way. */
+  th[aria-sort="descending"] button::after { content: " \25BC"; }
+  th[aria-sort="ascending"] button::after { content: " \25B2"; }
 </style>
 </head>
 <body>
@@ -99,7 +113,7 @@
           <th class="proj">pGames</th>
           <th class="proj">pGoals</th>
           <th class="proj">pAssists</th>
-          <th class="proj">pPoints</th>
+          <th class="proj" aria-sort="descending">pPoints</th>
         </tr>
       </thead>
       <tbody>
@@ -108,5 +122,63 @@ ${rows}
     </table>
   </div>
 </div>
+<script>
+  // Click a column heading to sort the table by it; click again to reverse.
+  // Numbers sort highest first, names and teams A to Z. The row numbers on
+  // the left stay 1 to 100, like a spreadsheet's row labels.
+  (function () {
+    var table = document.querySelector("table");
+    var tbody = table.tBodies[0];
+    var headings = table.tHead.rows[0].cells;
+
+    function cellValue(row, column) {
+      var text = row.cells[column].textContent;
+      var number = Number(text);
+      return isNaN(number) ? text : number;
+    }
+
+    function sortBy(column) {
+      var heading = headings[column];
+      var rows = Array.prototype.slice.call(tbody.rows);
+      var isNumber = typeof cellValue(rows[0], column) === "number";
+
+      // First click: numbers high to low, text A to Z. Next click: reverse.
+      var current = heading.getAttribute("aria-sort");
+      var direction;
+      if (current) {
+        direction = current === "descending" ? "ascending" : "descending";
+      } else {
+        direction = isNumber ? "descending" : "ascending";
+      }
+
+      rows.sort(function (a, b) {
+        var x = cellValue(a, column);
+        var y = cellValue(b, column);
+        var result = isNumber ? x - y : String(x).localeCompare(String(y));
+        return direction === "ascending" ? result : -result;
+      });
+
+      rows.forEach(function (row, index) {
+        row.cells[0].textContent = index + 1;
+        tbody.appendChild(row);
+      });
+
+      for (var i = 0; i < headings.length; i++) {
+        headings[i].removeAttribute("aria-sort");
+      }
+      heading.setAttribute("aria-sort", direction);
+    }
+
+    // Turn every heading except the blank row-number one into a button.
+    for (var i = 1; i < headings.length; i++) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = headings[i].textContent;
+      button.addEventListener("click", sortBy.bind(null, i));
+      headings[i].textContent = "";
+      headings[i].appendChild(button);
+    }
+  })();
+</script>
 </body>
 </html>
