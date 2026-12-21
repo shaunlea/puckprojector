@@ -205,6 +205,15 @@ ${rows}
   </div>
 </div>
 <script>
+  // The links leave out ".html" (e.g. /connormcdavid) because GitHub Pages
+  // adds it. When the page is opened straight from a computer nothing adds
+  // it, so do that here.
+  if (location.protocol === "file:") {
+    document.querySelectorAll("tbody a").forEach(function (link) {
+      link.href += ".html";
+    });
+  }
+
   // Click a column heading to sort the table by it; click again to reverse.
   // Numbers sort highest first, names and teams A to Z. The row numbers on
   // the left stay 1 to 100, like a spreadsheet's row labels.

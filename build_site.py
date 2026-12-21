@@ -1,11 +1,12 @@
 """Build the website: fetch the latest stats and write site/index.html,
-a page per player in site/players/, and site/rankings.json (for Form).
+a page per player (e.g. site/connormcdavid.html), and site/rankings.json (for Form).
 
 Run with: python3 build_site.py
 """
 
 import html
 import json
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from string import Template
@@ -27,16 +28,40 @@ from projection import SEASON_GAMES
 PROJECT_DIR = Path(__file__).parent
 TEMPLATE_FILE = PROJECT_DIR / "templates" / "index.html"
 OUTPUT_FILE = PROJECT_DIR / "site" / "index.html"
-PLAYERS_DIR = PROJECT_DIR / "site" / "players"
 RANKINGS_FILE = PROJECT_DIR / "site" / "rankings.json"
 
 # The live copy of rankings.json, published by the previous build.
 LIVE_RANKINGS_URL = "https://puckprojector.com/rankings.json"
 
 
-def player_link(player):
-    """The address of a player's bio page, relative to the main page."""
-    return f"players/{player['player_id']}.html"
+# Letters that don't split into a plain letter plus an accent.
+SPECIAL_LETTERS = str.maketrans({"ø": "o", "ł": "l", "đ": "d", "ð": "d", "æ": "ae", "œ": "oe", "þ": "th"})
+
+
+def name_slug(name):
+    """A name as it appears in a web address: 'Tim Stützle' -> 'timstutzle'."""
+    # NFD splits accented letters in two (ü -> u + ¨); then keep only a-z and 0-9.
+    letters = unicodedata.normalize("NFD", name.casefold().translate(SPECIAL_LETTERS))
+    return "".join(c for c in letters if c.isascii() and c.isalnum())
+
+
+def add_slugs(players):
+    """Give each player a unique "slug": the web address of their bio page.
+
+    If two players share a name, the one with the lowest player ID gets the
+    plain address and the others have their ID added, e.g.
+    eliaspettersson-8483678. Going by ID rather than table position means
+    the two don't swap addresses when they pass each other in the table.
+    """
+    used = set()
+    for player in sorted(players, key=lambda p: p["player_id"]):
+        slug = name_slug(player["name"])
+        if not slug:
+            slug = str(player["player_id"])
+        elif slug in used:
+            slug = f"{slug}-{player['player_id']}"
+        used.add(slug)
+        player["slug"] = slug
 
 
 def check_players(players):
@@ -95,7 +120,7 @@ def render_row(rank, player, moved=None):
         player["p_assists"],
         player["p_points"],
     ]
-    name_cell = f'<td><a href="{player_link(player)}">{name}</a></td>'
+    name_cell = f'<td><a href="{player['slug']}">{name}</a></td>'
     cells = [f'<td class="rank">{rank}</td>', name_cell, render_form_cell(moved), f"<td>{team}</td>"]
     cells += [f'<td class="num">{n}</td>' for n in numbers]
     cells += [f'<td class="num proj">{n}</td>' for n in projected]
@@ -138,6 +163,7 @@ def main():
         rows.extend(fetch_team_skaters(team))
     players = top_players(combine_players(rows))
     check_players(players)
+    add_slugs(players)
 
     updated = datetime.now(timezone.utc).strftime("%d %B %Y, %H:%M UTC")
     # A "day" for Form is a UK day, as the site's daily build is at 06:27 UK time.
@@ -152,12 +178,12 @@ def main():
     print(f"Wrote {RANKINGS_FILE} (Form compares with {baseline_date})")
 
     # One bio page per player: 100 more API calls.
-    PLAYERS_DIR.mkdir(exist_ok=True)
+    # GitHub Pages serves connormcdavid.html at puckprojector.com/connormcdavid.
     for player in players:
         profile = fetch_player(player["player_id"])
         page = render_player_page(profile, updated)
-        (PLAYERS_DIR / f"{player['player_id']}.html").write_text(page, encoding="utf-8")
-    print(f"Wrote {len(players)} player pages to {PLAYERS_DIR}")
+        (OUTPUT_FILE.parent / f"{player['slug']}.html").write_text(page, encoding="utf-8")
+    print(f"Wrote {len(players)} player pages to {OUTPUT_FILE.parent}")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 import re
 import unittest
 
-from build_site import check_players, render_page, render_row
+from build_site import add_slugs, check_players, name_slug, render_page, render_row
 
 
 def player(name="Sam Example", teams=("EDM",)):
@@ -9,6 +9,7 @@ def player(name="Sam Example", teams=("EDM",)):
     return {
         "player_id": 8478402,
         "name": name,
+        "slug": "samexample",
         "teams": list(teams),
         "games_played": 20,
         "goals": 10,
@@ -18,6 +19,25 @@ def player(name="Sam Example", teams=("EDM",)):
         "p_assists": 126,
         "p_points": 168,
     }
+
+
+class TestSlugs(unittest.TestCase):
+    def test_name_becomes_address(self):
+        self.assertEqual(name_slug("Connor McDavid"), "connormcdavid")
+
+    def test_accents_and_punctuation_are_removed(self):
+        self.assertEqual(name_slug("Tim Stützle"), "timstutzle")
+        self.assertEqual(name_slug("Ryan O'Reilly"), "ryanoreilly")
+        self.assertEqual(name_slug("Ryan Nugent-Hopkins"), "ryannugenthopkins")
+        self.assertEqual(name_slug("Jørgen Łukasz"), "jorgenlukasz")
+
+    def test_shared_name_gets_player_id_whatever_the_table_order(self):
+        older = dict(player("Elias Pettersson"), player_id=8480012)
+        younger = dict(player("Elias Pettersson"), player_id=8483678)
+        for players in ([older, younger], [younger, older]):
+            add_slugs(players)
+            self.assertEqual(older["slug"], "eliaspettersson")
+            self.assertEqual(younger["slug"], "eliaspettersson-8483678")
 
 
 class TestCheckPlayers(unittest.TestCase):
@@ -40,11 +60,11 @@ class TestRenderRow(unittest.TestCase):
         values = re.findall(r"<td[^>]*>(.*?)</td>", row)
         self.assertEqual(
             values,
-            ["1", '<a href="players/8478402.html">Sam Example</a>', "", "EDM", "20", "10", "30", "40", "84", "42", "126", "168"],
+            ["1", '<a href="samexample">Sam Example</a>', "", "EDM", "20", "10", "30", "40", "84", "42", "126", "168"],
         )
 
     def test_name_links_to_bio_page(self):
-        self.assertIn('<a href="players/8478402.html">Sam Example</a>', render_row(1, player()))
+        self.assertIn('<a href="samexample">Sam Example</a>', render_row(1, player()))
 
     def test_traded_player_shows_both_teams_alphabetically(self):
         self.assertIn("<td>DET/MTL</td>", render_row(1, player(teams=["MTL", "DET"])))
@@ -79,7 +99,7 @@ class TestRenderPage(unittest.TestCase):
     def test_page_contains_rows_and_update_time(self):
         page = render_page([player(), player(name="Other Person")], "18 December 2026, 06:00 UTC")
         self.assertEqual(page.count("<tr>"), 3)  # header row + 2 players
-        self.assertIn('<td class="rank">2</td><td><a href="players/8478402.html">Other Person</a></td>', page)
+        self.assertIn('<td class="rank">2</td><td><a href="samexample">Other Person</a></td>', page)
         self.assertIn("Updated 18 December 2026, 06:00 UTC", page)
         self.assertIn("<th class=\"proj\">pGames</th>", page)
         self.assertIn("<th>Player Name</th>", page)
