@@ -6,7 +6,6 @@ can be tested with a hand-made profile.
 """
 
 import html
-import random
 from datetime import date
 from pathlib import Path
 from string import Template
@@ -27,9 +26,46 @@ POSITIONS = {
 # Marleau), so 2,000 would be beyond anyone who has ever played.
 MILESTONES = (1000, 1250, 1500, 1750)
 
-# Pixel facial hair drawn onto the portraits, always in black. The shapes
-# are in templates/player.html.
-FACIAL_HAIR_STYLES = ("handlebar", "curly", "goatee", "big-beard")
+# Colours for the pixel-art jersey on each player's page, roughly matching
+# each team's home jersey: (body, trim, letters). The trim is the collar and
+# the stripes on the sleeves and hem; the letters are the surname and number.
+TEAM_COLOURS = {
+    "ANA": ("#FC4C02", "#000000", "#FFFFFF"),
+    "BOS": ("#000000", "#FFB81C", "#FFB81C"),
+    "BUF": ("#003087", "#FFB81C", "#FFFFFF"),
+    "CAR": ("#CE1126", "#000000", "#FFFFFF"),
+    "CBJ": ("#002654", "#CE1126", "#FFFFFF"),
+    "CGY": ("#C8102E", "#F1BE48", "#FFFFFF"),
+    "CHI": ("#CF0A2C", "#000000", "#FFFFFF"),
+    "COL": ("#6F263D", "#236192", "#FFFFFF"),
+    "DAL": ("#006847", "#FFFFFF", "#FFFFFF"),
+    "DET": ("#CE1126", "#FFFFFF", "#FFFFFF"),
+    "EDM": ("#041E42", "#FF4C00", "#FF4C00"),
+    "FLA": ("#C8102E", "#041E42", "#FFFFFF"),
+    "LAK": ("#111111", "#A2AAAD", "#FFFFFF"),
+    "MIN": ("#154734", "#A6192E", "#DDCBA4"),
+    "MTL": ("#AF1E2D", "#192168", "#FFFFFF"),
+    "NJD": ("#CE1126", "#000000", "#FFFFFF"),
+    "NSH": ("#FFB81C", "#041E42", "#041E42"),
+    "NYI": ("#00539B", "#F47D30", "#FFFFFF"),
+    "NYR": ("#0038A8", "#CE1126", "#FFFFFF"),
+    "OTT": ("#C52032", "#000000", "#FFFFFF"),
+    "PHI": ("#F74902", "#000000", "#FFFFFF"),
+    "PIT": ("#000000", "#FCB514", "#FCB514"),
+    "SEA": ("#001628", "#99D9D9", "#FFFFFF"),
+    "SJS": ("#006D75", "#000000", "#FFFFFF"),
+    "STL": ("#002F87", "#FCB514", "#FFFFFF"),
+    "TBL": ("#002868", "#FFFFFF", "#FFFFFF"),
+    "TOR": ("#00205B", "#FFFFFF", "#FFFFFF"),
+    "UTA": ("#010101", "#6CACE4", "#FFFFFF"),
+    "VAN": ("#00205B", "#00843D", "#FFFFFF"),
+    "VGK": ("#333F48", "#B4975A", "#FFFFFF"),
+    "WPG": ("#041E42", "#AC162C", "#FFFFFF"),
+    "WSH": ("#C8102E", "#041E42", "#FFFFFF"),
+}
+
+# For a team missing from the list above (e.g. a new team): grey and white.
+DEFAULT_COLOURS = ("#555555", "#FFFFFF", "#FFFFFF")
 
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
@@ -179,13 +215,9 @@ def render_trophies(profile):
     return "<ul>\n" + "\n".join(items) + "\n  </ul>"
 
 
-def facial_hair(player_id):
-    """Pick a facial hair style for a player, e.g. 'goatee'.
-
-    The pick is random but seeded by the player's ID, so each player keeps
-    the same look every day instead of changing on every build.
-    """
-    return random.Random(player_id).choice(FACIAL_HAIR_STYLES)
+def jersey_colours(team):
+    """(body, trim, letters) for a team code such as 'EDM'."""
+    return TEAM_COLOURS.get(team, DEFAULT_COLOURS)
 
 
 def render_player_page(profile, updated):
@@ -203,13 +235,16 @@ def render_player_page(profile, updated):
     facts_html = "\n".join(
         f"    <dt>{label}</dt><dd>{html.escape(value)}</dd>" for label, value in facts if value
     )
-    beard = facial_hair(profile["playerId"])
+    body, trim, letters = jersey_colours(profile.get("currentTeamAbbrev"))
     template = Template(TEMPLATE_FILE.read_text(encoding="utf-8"))
     return template.substitute(
         name=html.escape(name),
-        beard=beard,
-        number=f"#{number}" if number else "",
-        headshot=html.escape(profile.get("headshot", "")),
+        number=f", number {number}" if number else "",
+        surname=html.escape(profile["lastName"]["default"]),
+        sweater=number or "",
+        body=body,
+        trim=trim,
+        letters=letters,
         facts=facts_html,
         career_rows=render_career_table(profile),
         trophies=render_trophies(profile),

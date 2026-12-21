@@ -1,10 +1,10 @@
 import unittest
 
 from player_pages import (
-    FACIAL_HAIR_STYLES,
-    TEMPLATE_FILE,
+    DEFAULT_COLOURS,
+    TEAM_COLOURS,
     birthplace,
-    facial_hair,
+    jersey_colours,
     milestone_projections,
     draft_text,
     nhl_seasons,
@@ -42,6 +42,7 @@ def profile(**changes):
         "sweaterNumber": 97,
         "position": "C",
         "shootsCatches": "L",
+        "currentTeamAbbrev": "EDM",
         "fullTeamName": {"default": "Edmonton Oilers"},
         "birthDate": "1997-01-13",
         "birthCity": {"default": "Richmond Hill"},
@@ -134,35 +135,34 @@ class TestMilestoneProjections(unittest.TestCase):
         self.assertEqual(milestone_projections({"gamesPlayed": 0, "goals": 0, "assists": 0, "points": 0}), [])
 
 
-class TestFacialHair(unittest.TestCase):
-    def test_same_player_always_gets_the_same_look(self):
-        self.assertEqual(facial_hair(8478402), facial_hair(8478402))
+class TestJerseyColours(unittest.TestCase):
+    def test_every_nhl_team_has_colours(self):
+        self.assertEqual(len(TEAM_COLOURS), 32)
 
-    def test_picks_a_known_style(self):
-        for player_id in range(8470000, 8470050):
-            self.assertIn(facial_hair(player_id), FACIAL_HAIR_STYLES)
+    def test_colours_are_hex_codes(self):
+        for team, colours in TEAM_COLOURS.items():
+            self.assertEqual(len(colours), 3, team)
+            for colour in colours:
+                self.assertRegex(colour, r"^#[0-9A-F]{6}$", team)
 
-    def test_every_style_has_a_shape_in_the_template(self):
-        # The shapes are drawn by the script in templates/player.html.
-        template = TEMPLATE_FILE.read_text(encoding="utf-8")
-        for style in FACIAL_HAIR_STYLES:
-            self.assertIn(f'"{style}": [', template)
+    def test_known_team(self):
+        self.assertEqual(jersey_colours("EDM"), ("#041E42", "#FF4C00", "#FF4C00"))
 
-    def test_every_style_gets_used(self):
-        styles = {facial_hair(player_id) for player_id in range(8470000, 8470100)}
-        self.assertEqual(styles, set(FACIAL_HAIR_STYLES))
+    def test_unknown_team_gets_default(self):
+        self.assertEqual(jersey_colours("XYZ"), DEFAULT_COLOURS)
+        self.assertEqual(jersey_colours(None), DEFAULT_COLOURS)
 
 
 class TestRenderPlayerPage(unittest.TestCase):
     def test_page_contents(self):
         page = render_player_page(profile(), "20 December 2026, 06:30 UTC")
-        self.assertIn("<h1>Sam Example <span class=\"number\">#97</span></h1>", page)
+        self.assertIn("<h1>Sam Example</h1>", page)
+        self.assertIn('aria-label="Pixel-art jersey: Sam Example, number 97"', page)
         self.assertIn("<dd>Centre</dd>", page)
         self.assertIn("<dd>13 January 1997, Richmond Hill, ON, CAN</dd>", page)
         self.assertIn("<dd>2015 by EDM: round 1, 1st overall</dd>", page)
-        self.assertIn('data-src="https://assets.nhle.com/mugs/nhl/20262027/EDM/1.png"', page)
-        self.assertIn(f'data-beard="{facial_hair(8478402)}"', page)
-        self.assertIn("drawShape(context, CHRISTMAS_HAT);", page)
+        self.assertIn('data-surname="Example" data-number="97"', page)
+        self.assertIn('data-body="#041E42" data-trim="#FF4C00" data-letters="#FF4C00"', page)
         self.assertIn("<td>2015–16</td><td>Edmonton Oilers</td>", page)
         self.assertIn('<tr class="total"><td>Career</td>', page)
         self.assertIn("Hart Memorial Trophy ×2", page)

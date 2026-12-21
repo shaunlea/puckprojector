@@ -36,16 +36,15 @@
     align-items: flex-start;
     margin-bottom: 24px;
   }
-  /* The 16-bit sprite portrait. The headshot is drawn onto a tiny 32 x 32
-     canvas, then shown 6 times bigger with sharp, blocky pixels. The flat
-     blue background is on the frame, not the canvas, so the sprite filter
-     (defined in the <svg> below) only changes the player. */
+  /* The pixel-art jersey. It's drawn on a tiny 64 x 64 canvas by the script
+     at the bottom of the page, then shown 3 times bigger with sharp, blocky
+     pixels. */
   .portrait-frame {
     flex: none;
     width: 192px;
     height: 192px;
     overflow: hidden;
-    background: #3a7bd5;
+    background: #cfe3f3;
     border: 4px solid #fff;
     box-shadow: 6px 6px 0 #444;
   }
@@ -54,16 +53,11 @@
     width: 192px;
     height: 192px;
     image-rendering: pixelated;
-    filter: url(#sprite);
   }
   h1 {
     margin: 0 0 4px;
     font-size: 32px;
     font-weight: 700;
-  }
-  .number {
-    color: #999;
-    font-weight: 400;
   }
   dl {
     display: grid;
@@ -109,10 +103,10 @@
     background: #262626;
     font-weight: 600;
   }
-  /* Projections to career milestones, in the same green as the main page's
+  /* Projections to career milestones, in the same navy blue as the main page's
      projected columns. */
   tr.pace td {
-    background: #0f2614;
+    background: #0f1e3d;
   }
   ul {
     margin: 0;
@@ -144,32 +138,15 @@
 <div class="page">
   <a class="back" href="../">&larr; Back to the projections</a>
 
-  <!-- The sprite filter: only 64 colours (4 levels each of red, green and
-       blue), no half-see-through edges, and a black outline one sprite-pixel
-       thick (6 screen pixels, because the sprite is shown 6 times bigger). -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <filter id="sprite" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
-      <feComponentTransfer in="SourceGraphic" result="poster">
-        <feFuncR type="discrete" tableValues="0 0.33 0.67 1"/>
-        <feFuncG type="discrete" tableValues="0 0.33 0.67 1"/>
-        <feFuncB type="discrete" tableValues="0 0.33 0.67 1"/>
-        <feFuncA type="discrete" tableValues="0 1"/>
-      </feComponentTransfer>
-      <feMorphology in="poster" operator="dilate" radius="6" result="thick"/>
-      <feFlood flood-color="#000"/>
-      <feComposite in2="thick" operator="in" result="outline"/>
-      <feMerge><feMergeNode in="outline"/><feMergeNode in="poster"/></feMerge>
-    </filter>
-  </svg>
-
   <div class="header">
     <div class="portrait-frame">
-      <canvas class="portrait" width="32" height="32" data-src="${headshot}"
-              data-beard="${beard}"
-              role="img" aria-label="16-bit style portrait of ${name}"></canvas>
+      <canvas class="portrait" width="64" height="64"
+              data-surname="${surname}" data-number="${sweater}"
+              data-body="${body}" data-trim="${trim}" data-letters="${letters}"
+              role="img" aria-label="Pixel-art jersey: ${name}${number}"></canvas>
     </div>
     <div>
-      <h1>${name} <span class="number">${number}</span></h1>
+      <h1>${name}</h1>
       <dl>
 ${facts}
       </dl>
@@ -201,102 +178,108 @@ ${career_rows}
   <p class="note">Updated ${updated}. Stats from the NHL.</p>
 </div>
 <script>
-  // Draw the headshot onto the tiny canvas. The browser averages the photo's
-  // pixels down to 32 x 32, and CSS shows each one as a 6 x 6 block.
+  // Draw the back of the player's jersey in their team's colours, one
+  // sprite pixel at a time: first into a grid of colours, then a black
+  // outline round it, then onto the 64 x 64 canvas.
   //
-  // Then draw the player's facial hair and a Christmas hat on top, one sprite
-  // pixel at a time. NHL headshots are all framed the same way, so on the
-  // 32 x 32 sprite the top of the head is always at row 7, the face spans
-  // columns 11 to 20, and the mouth is at about row 18.
-  //
-  // Each shape is [left column, top row, rows of pixels]. In the rows, a
-  // letter is a coloured pixel (see COLOURS) and "." leaves the picture
-  // showing. The colours sit on the sprite filter's 4 levels (0, 85, 170,
-  // 255 for each of red, green and blue), so they come out as written.
-  var COLOURS = {
-    "#": "#000000",  // facial hair: black
-    "R": "#ff0000",  // hat: red
-    "W": "#ffffff"   // hat: white brim and bobble
+  // A tiny 3 x 5 pixel font for the surname and number: "#" is a pixel of
+  // ink, "." is blank.
+  var FONT = {
+    A: [".#.", "#.#", "###", "#.#", "#.#"], B: ["##.", "#.#", "##.", "#.#", "##."],
+    C: [".##", "#..", "#..", "#..", ".##"], D: ["##.", "#.#", "#.#", "#.#", "##."],
+    E: ["###", "#..", "##.", "#..", "###"], F: ["###", "#..", "##.", "#..", "#.."],
+    G: [".##", "#..", "#.#", "#.#", ".##"], H: ["#.#", "#.#", "###", "#.#", "#.#"],
+    I: ["###", ".#.", ".#.", ".#.", "###"], J: ["..#", "..#", "..#", "#.#", ".#."],
+    K: ["#.#", "#.#", "##.", "#.#", "#.#"], L: ["#..", "#..", "#..", "#..", "###"],
+    M: ["#.#", "###", "###", "#.#", "#.#"], N: ["##.", "#.#", "#.#", "#.#", "#.#"],
+    O: [".#.", "#.#", "#.#", "#.#", ".#."], P: ["##.", "#.#", "##.", "#..", "#.."],
+    Q: [".#.", "#.#", "#.#", "##.", ".##"], R: ["##.", "#.#", "##.", "#.#", "#.#"],
+    S: [".##", "#..", ".#.", "..#", "##."], T: ["###", ".#.", ".#.", ".#.", ".#."],
+    U: ["#.#", "#.#", "#.#", "#.#", "###"], V: ["#.#", "#.#", "#.#", "#.#", ".#."],
+    W: ["#.#", "#.#", "###", "###", "#.#"], X: ["#.#", "#.#", ".#.", "#.#", "#.#"],
+    Y: ["#.#", "#.#", ".#.", ".#.", ".#."], Z: ["###", "..#", ".#.", "#..", "###"],
+    "-": ["...", "...", "###", "...", "..."], "'": [".#.", ".#.", "...", "...", "..."],
+    " ": ["...", "...", "...", "...", "..."],
+    0: ["###", "#.#", "#.#", "#.#", "###"], 1: [".#.", "##.", ".#.", ".#.", "###"],
+    2: ["##.", "..#", ".#.", "#..", "###"], 3: ["##.", "..#", ".#.", "..#", "##."],
+    4: ["#.#", "#.#", "###", "..#", "..#"], 5: ["###", "#..", "##.", "..#", "##."],
+    6: [".##", "#..", "###", "#.#", "###"], 7: ["###", "..#", ".#.", ".#.", ".#."],
+    8: ["###", "#.#", "###", "#.#", "###"], 9: ["###", "#.#", "###", "..#", "##."]
   };
 
-  var FACIAL_HAIR = {
-    "handlebar": [11, 15, [
-      "#........#",
-      "##......##",
-      ".########."
-    ]],
-    "curly": [11, 16, [
-      "...####...",
-      ".########.",
-      "#.#....#.#",
-      ".#......#."
-    ]],
-    "goatee": [11, 17, [
-      "...####...",
-      "...#..#...",
-      "...####...",
-      "....##...."
-    ]],
-    "big-beard": [11, 12, [
-      "##......##",
-      "##......##",
-      "##......##",
-      "###....###",
-      "####..####",
-      "##########",
-      "####..####",
-      "##########",
-      "##########",
-      ".########.",
-      "..######..",
-      "...####..."
-    ]]
-  };
-
-  // The same Santa hat for everyone: the brim covers rows 7 and 8 (the top
-  // of the hair) and the red part rises into the empty space above the head.
-  var CHRISTMAS_HAT = [10, 0, [
-    "..........WW",
-    "........RRWW",
-    ".......RRR..",
-    "......RRRR..",
-    ".....RRRRR..",
-    "....RRRRRR..",
-    "..RRRRRRRRR.",
-    "WWWWWWWWWWWW",
-    "WWWWWWWWWWWW"
-  ]];
-
-  function drawShape(context, shape) {
-    var left = shape[0];
-    var top = shape[1];
-    var rows = shape[2];
-    for (var y = 0; y < rows.length; y++) {
-      for (var x = 0; x < rows[y].length; x++) {
-        var colour = COLOURS[rows[y].charAt(x)];
-        if (colour) {
-          context.fillStyle = colour;
-          context.fillRect(left + x, top + y, 1, 1);
-        }
-      }
-    }
-  }
+  var SIZE = 64;
 
   (function () {
     var canvas = document.querySelector(".portrait");
-    var photo = new Image();
-    photo.onload = function () {
-      var context = canvas.getContext("2d");
-      context.imageSmoothingQuality = "high";
-      context.drawImage(photo, 0, 0, canvas.width, canvas.height);
+    var body = canvas.getAttribute("data-body");
+    var trim = canvas.getAttribute("data-trim");
+    var letters = canvas.getAttribute("data-letters");
 
-      var beard = FACIAL_HAIR[canvas.getAttribute("data-beard")];
-      if (beard) {
-        drawShape(context, beard);
+    var grid = [];
+    for (var y = 0; y < SIZE; y++) grid.push(new Array(SIZE).fill(null));
+    function set(x, y, colour) {
+      if (x >= 0 && x < SIZE && y >= 0 && y < SIZE) grid[y][x] = colour;
+    }
+
+    // Shoulders slope out (rows 8-13), then sleeves (rows 14-29), then the
+    // body (rows 30-58).
+    for (y = 8; y <= 58; y++) {
+      var left = y <= 13 ? 16 - 2 * (y - 8) : (y <= 29 ? 4 : 12);
+      for (var x = left; x < SIZE - left; x++) set(x, y, body);
+    }
+    // Collar.
+    for (y = 8; y <= 9; y++) for (x = 24; x < 40; x++) set(x, y, trim);
+    // Two stripes on each sleeve and round the hem.
+    [22, 23, 26, 27].forEach(function (y) {
+      for (var x = 4; x < 12; x++) { set(x, y, trim); set(SIZE - 1 - x, y, trim); }
+    });
+    [50, 51, 54, 55].forEach(function (y) {
+      for (var x = 12; x < SIZE - 12; x++) set(x, y, trim);
+    });
+
+    // Write a word centred across the jersey, each font pixel drawn as a
+    // scale x scale block. Long surnames lose the gap between letters so
+    // they still fit across the shoulders.
+    function text(word, top, scale) {
+      var step = 4;
+      if (word.length * 4 - 1 > SIZE - 8) step = 3;
+      var width = (word.length * step - (step - 3)) * scale;
+      var start = Math.floor((SIZE - width) / 2);
+      for (var i = 0; i < word.length; i++) {
+        var glyph = FONT[word.charAt(i)] || FONT[" "];
+        for (var gy = 0; gy < 5; gy++) for (var gx = 0; gx < 3; gx++) {
+          if (glyph[gy].charAt(gx) !== "#") continue;
+          for (var sy = 0; sy < scale; sy++) for (var sx = 0; sx < scale; sx++) {
+            set(start + (i * step + gx) * scale + sx, top + gy * scale + sy, letters);
+          }
+        }
       }
-      drawShape(context, CHRISTMAS_HAT);
-    };
-    photo.src = canvas.getAttribute("data-src");
+    }
+    // Remove accents (e.g. "Stützle" -> "STUTZLE"), so every letter is in
+    // the font.
+    var surname = canvas.getAttribute("data-surname")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    text(surname, 15, 1);
+    text(canvas.getAttribute("data-number"), 23, 3);
+
+    // A black outline round the whole jersey.
+    var outlined = grid.map(function (row) { return row.slice(); });
+    for (y = 0; y < SIZE; y++) for (x = 0; x < SIZE; x++) {
+      if (grid[y][x]) continue;
+      var touching = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) {
+        var ny = y + d[1], nx = x + d[0];
+        return ny >= 0 && ny < SIZE && nx >= 0 && nx < SIZE && grid[ny][nx];
+      });
+      if (touching) outlined[y][x] = "#000";
+    }
+
+    var context = canvas.getContext("2d");
+    for (y = 0; y < SIZE; y++) for (x = 0; x < SIZE; x++) {
+      if (outlined[y][x]) {
+        context.fillStyle = outlined[y][x];
+        context.fillRect(x, y, 1, 1);
+      }
+    }
   })();
 </script>
 </body>
