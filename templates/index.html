@@ -21,10 +21,11 @@
   body {
     margin: 0;
     padding: 24px;
-    /* Each device's own modern interface font: Segoe UI Variable on Windows 11,
-       San Francisco on Mac and iPhone, Roboto on Android. No download needed. */
-    font-family: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 15px;
+    /* A typewriter-style font, where every character is the same width:
+       Consolas on Windows, Menlo on Mac and iPhone, Roboto Mono or the
+       device's own on Android. No download needed. */
+    font-family: Consolas, "Cascadia Mono", Menlo, "Roboto Mono", monospace;
+    font-size: 14px;
     color: #fff;
     background: #000;
   }
@@ -67,7 +68,8 @@
   thead th {
     position: sticky;
     top: 0;
-    background: #262626;
+    background: #000;
+    border-bottom: 1px solid #777;
     font-weight: 600;
     text-align: center;
   }
@@ -95,11 +97,11 @@
     color: #ff5252;
   }
   /* Shade the projected columns so they stand out from the current stats. */
-  .proj {
-    background: #0f1e3d;
+  td.proj {
+    background: #0f2614;
   }
   thead th.proj {
-    background: #1c335e;
+    background: #1c4024;
   }
   tbody tr:hover td {
     background: #3d3500;
@@ -134,7 +136,7 @@
   }
   thead th:nth-child(1),
   thead th:nth-child(2) {
-    background: #262626;
+    background: #000;
     z-index: 2;
   }
   tbody tr:hover td:nth-child(2) {
@@ -144,7 +146,7 @@
   @media (max-width: 600px) {
     body {
       padding: 12px 8px;
-      font-size: 14px;
+      font-size: 13px;
     }
     h1 {
       font-size: 26px;

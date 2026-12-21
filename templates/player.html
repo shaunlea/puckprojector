@@ -10,8 +10,9 @@
   body {
     margin: 0;
     padding: 24px;
-    font-family: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 15px;
+    /* The same typewriter-style font as the main page. */
+    font-family: Consolas, "Cascadia Mono", Menlo, "Roboto Mono", monospace;
+    font-size: 14px;
     color: #fff;
     background: #000;
   }
@@ -94,7 +95,8 @@
     padding: 3px 10px;
   }
   thead th {
-    background: #262626;
+    background: #000;
+    border-bottom: 1px solid #777;
     font-weight: 600;
   }
   td.num {
@@ -105,10 +107,14 @@
     background: #262626;
     font-weight: 600;
   }
-  /* Projections to career milestones, in the same navy blue as the main page's
+  /* Projections to career milestones, in the same green as the main page's
      projected columns. */
   tr.pace td {
-    background: #0f1e3d;
+    background: #0f2614;
+  }
+  /* The row under the mouse, highlighted as on the main page. */
+  tbody tr:hover td {
+    background: #3d3500;
   }
   ul {
     margin: 0;
@@ -125,7 +131,7 @@
   @media (max-width: 600px) {
     body {
       padding: 12px 8px;
-      font-size: 14px;
+      font-size: 13px;
     }
     h1 {
       font-size: 26px;
