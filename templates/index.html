@@ -58,8 +58,10 @@
     border-collapse: collapse;
     white-space: nowrap;
   }
+  /* A faint line between rows, and no lines between columns. */
   th, td {
-    border: 1px solid #3a3a3a;
+    border: 0;
+    border-bottom: 1px solid #2a2a2a;
     padding: 3px 10px;
   }
   thead th {
@@ -73,11 +75,24 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  /* Row numbers on the far left, styled like a spreadsheet's row labels. */
+  /* Row numbers on the far left, in grey. The background is the same black
+     as the table, but it has to be set: on phones this column stays put
+     while the rest scrolls underneath it. */
   td.rank {
     text-align: right;
     color: #999;
-    background: #141414;
+    background: #000;
+  }
+  /* Form: a green up arrow or red down arrow for a player who has moved 3
+     or more places since yesterday. */
+  td.form {
+    text-align: center;
+  }
+  .form .up {
+    color: #3ecf5a;
+  }
+  .form .down {
+    color: #ff5252;
   }
   /* Shade the projected columns so they stand out from the current stats. */
   .proj {
@@ -116,8 +131,6 @@
     position: sticky;
     left: calc(3ch + 20px);
     background: #000;
-    /* A line down the right edge marks where the frozen part ends. */
-    box-shadow: inset -1px 0 0 #777;
   }
   thead th:nth-child(1),
   thead th:nth-child(2) {
@@ -173,6 +186,7 @@
         <tr>
           <th></th>
           <th>Player Name</th>
+          <th>Form</th>
           <th>Team</th>
           <th>Games Played</th>
           <th>Goals</th>
@@ -200,7 +214,13 @@ ${rows}
     var headings = table.tHead.rows[0].cells;
 
     function cellValue(row, column) {
-      var text = row.cells[column].textContent;
+      // A cell can give its sort value in data-value, e.g. the Form column,
+      // which shows arrows but sorts by how many places a player moved.
+      var cell = row.cells[column];
+      if (cell.hasAttribute("data-value")) {
+        return Number(cell.getAttribute("data-value"));
+      }
+      var text = cell.textContent;
       var number = Number(text);
       return isNaN(number) ? text : number;
     }
