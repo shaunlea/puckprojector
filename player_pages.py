@@ -10,7 +10,8 @@ from datetime import date
 from pathlib import Path
 from string import Template
 
-from projection import project
+from projection import SEASON_GAMES, project
+from streak import last_games
 
 TEMPLATE_FILE = Path(__file__).parent / "templates" / "player.html"
 
@@ -200,6 +201,39 @@ def render_career_table(profile):
     return "\n".join(rows)
 
 
+def current_season(profile):
+    """This season's label, e.g. '2026–27', or 'So far' if the profile has no NHL seasons."""
+    seasons = nhl_seasons(profile)
+    if not seasons:
+        return "So far"
+    return season_label(seasons[-1]["season"])
+
+
+def render_season_rows(profile, player):
+    """Rows for this season: the last 5 games, the stats so far, then the projection.
+
+    The last 5 games row is left out until the player has 5 games this season.
+
+    player is the record behind the player's row in the main table (see
+    fetch_stats.top_players), so both pages always show the same numbers.
+    """
+    so_far = (player["games_played"], player["goals"], player["assists"], player["points"])
+    projected = (SEASON_GAMES, player["p_goals"], player["p_assists"], player["p_points"])
+
+    def cells(numbers):
+        return "".join(f'<td class="num">{n}</td>' for n in numbers)
+
+    rows = ""
+    games = last_games(profile, player["games_played"])
+    if games:
+        recent = [len(games)] + [sum(g[stat] for g in games) for stat in ("goals", "assists", "points")]
+        rows = f"        <tr><td>Last {len(games)} Games</td>{cells(recent)}</tr>\n"
+    return rows + (
+        f"        <tr><td>{current_season(profile)}</td>{cells(so_far)}</tr>\n"
+        f'        <tr class="pace"><td>Projected</td>{cells(projected)}</tr>'
+    )
+
+
 def render_trophies(profile):
     """A list of trophies won, or a short note if there are none."""
     won = trophies(profile)
@@ -220,8 +254,11 @@ def jersey_colours(team):
     return TEAM_COLOURS.get(team, DEFAULT_COLOURS)
 
 
-def render_player_page(profile, updated):
-    """Fill the player template with one player's profile."""
+def render_player_page(profile, player, updated):
+    """Fill the player template with one player's profile and this season's stats.
+
+    player is their record from the main table (see render_season_rows).
+    """
     name = f"{profile['firstName']['default']} {profile['lastName']['default']}"
     number = profile.get("sweaterNumber")
     facts = [
@@ -246,6 +283,7 @@ def render_player_page(profile, updated):
         trim=trim,
         letters=letters,
         facts=facts_html,
+        season_rows=render_season_rows(profile, player),
         career_rows=render_career_table(profile),
         trophies=render_trophies(profile),
         updated=html.escape(updated),

@@ -3,17 +3,13 @@
 name: Build and publish site
 
 on:
-  # Every day at 06:27 UK time, with a backup at 09:27 in case GitHub starts the
-  # first one late (sometimes by hours) or skips it. Odd minutes are less busy
-  # than the top of the hour, so GitHub tends to start them closer to on time.
-  # GitHub schedules use UTC only, so each UK time needs two entries:
-  # summer (BST) is UTC+1, winter (GMT) is UTC. The "check-time" job below
-  # lets only the ones that match UK time go ahead.
+  # Every 3 hours (UTC), in the regular-season months only: September to April.
+  # GitHub often starts scheduled runs 6 to 10 hours late, so no single time can
+  # be relied on. Running often means a fresh build is never far away. Odd
+  # minutes are less busy than the top of the hour.
+  # The "check-time" job below skips runs that start in the UK evening.
   schedule:
-    - cron: "27 5 * * *"  # 06:27 BST
-    - cron: "27 6 * * *"  # 06:27 GMT
-    - cron: "27 8 * * *"  # 09:27 BST
-    - cron: "27 9 * * *"  # 09:27 GMT
+    - cron: "27 */3 * 1-4,9-12 *"
   # When new code is pushed to the main branch.
   push:
     branches: [main]
@@ -33,9 +29,9 @@ concurrency:
 
 jobs:
   # Decides whether this run should build. Pushes and the "Run workflow" button
-  # always build. A scheduled run builds only if it is a 06:27 or 09:27
-  # UK-time one: the 05:27 and 08:27 UTC runs during British Summer Time,
-  # the 06:27 and 09:27 UTC runs otherwise.
+  # always build. A scheduled run is skipped if it starts between 18:00 and
+  # midnight UK time, when few games finish. This uses the time the run really
+  # starts, not the time it was scheduled for, because GitHub can be hours late.
   check-time:
     runs-on: ubuntu-latest
     outputs:
@@ -44,24 +40,14 @@ jobs:
       - id: check
         env:
           EVENT: ${{ github.event_name }}
-          CRON: ${{ github.event.schedule }}
         run: |
-          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
-          import os
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-
-          if os.environ["EVENT"] != "schedule":
-              go = True
-          else:
-              summer = bool(datetime.now(ZoneInfo("Europe/London")).dst())
-              if summer:
-                  wanted = ["27 5 * * *", "27 8 * * *"]
-              else:
-                  wanted = ["27 6 * * *", "27 9 * * *"]
-              go = os.environ["CRON"] in wanted
-          print(f"go={'true' if go else 'false'}")
-          EOF
+          # TZ handles the switch between GMT and BST. %-H is the hour, 0 to 23.
+          hour=$(TZ=Europe/London date +%-H)
+          if [ "$EVENT" = "schedule" ] && [ "$hour" -ge 18 ]; then
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     needs: check-time

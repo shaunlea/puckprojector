@@ -9,6 +9,7 @@ def row(player_id, first, last, team, gp, g, a):
         "playerId": player_id,
         "firstName": {"default": first},
         "lastName": {"default": last},
+        "positionCode": "D",
         "team": team,
         "gamesPlayed": gp,
         "goals": g,
@@ -25,6 +26,7 @@ class TestCombinePlayers(unittest.TestCase):
         ]
         [player] = combine_players(rows)
         self.assertEqual(player["teams"], ["TOR", "EDM"])
+        self.assertEqual(player["position"], "D")
         self.assertEqual(player["games_played"], 15)
         self.assertEqual(player["goals"], 4)
         self.assertEqual(player["assists"], 6)

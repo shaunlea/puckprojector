@@ -4,6 +4,7 @@ from player_pages import (
     DEFAULT_COLOURS,
     TEAM_COLOURS,
     birthplace,
+    current_season,
     jersey_colours,
     milestone_projections,
     draft_text,
@@ -14,6 +15,13 @@ from player_pages import (
     size_text,
     trophies,
 )
+
+
+# A fake record from the main table, shaped like top_players() output.
+PLAYER = {
+    "games_played": 20, "goals": 10, "assists": 30, "points": 40,
+    "p_goals": 42, "p_assists": 126, "p_points": 168,
+}
 
 
 def season(season_id, league="NHL", game_type=2, team="Edmonton Oilers", sequence=1, points=10):
@@ -155,7 +163,7 @@ class TestJerseyColours(unittest.TestCase):
 
 class TestRenderPlayerPage(unittest.TestCase):
     def test_page_contents(self):
-        page = render_player_page(profile(), "20 December 2026, 06:30 UTC")
+        page = render_player_page(profile(), PLAYER, "20 December 2026, 06:30 UTC")
         self.assertIn("<h1>Sam Example</h1>", page)
         self.assertIn('aria-label="Pixel-art jersey: Sam Example, number 97"', page)
         self.assertIn("<dd>Centre</dd>", page)
@@ -170,18 +178,41 @@ class TestRenderPlayerPage(unittest.TestCase):
         self.assertIn('<tr class="pace"><td>1,000 games</td><td>Projected</td>'
                       '<td class="num">1000</td><td class="num">200</td><td class="num">3500</td>'
                       '<td class="num">3700</td>', page)
-        self.assertEqual(page.count('class="pace"'), 4)
+        self.assertEqual(page.count('class="pace"'), 5)  # 4 milestones + this season
         self.assertNotIn("Per game", page)
         self.assertNotIn("PIM", page)
         self.assertNotIn("+/-", page)
-        self.assertEqual(page.count("<tr>"), 3)  # header row + 2 NHL seasons
+        self.assertEqual(page.count("<tr>"), 5)  # 2 header rows, this season so far, 2 NHL seasons
+
+    def test_this_season_is_above_career(self):
+        page = render_player_page(profile(), PLAYER, "today")
+        self.assertIn('<tr><td>2016–17</td><td class="num">20</td><td class="num">10</td>'
+                      '<td class="num">30</td><td class="num">40</td></tr>', page)
+        self.assertIn('<tr class="pace"><td>Projected</td><td class="num">84</td><td class="num">42</td>'
+                      '<td class="num">126</td><td class="num">168</td></tr>', page)
+        self.assertLess(page.index("<h2>This Season</h2>"), page.index("<h2>NHL Career"))
+
+    def test_last_five_games_row_is_above_the_season(self):
+        games = [{"goals": 1, "assists": 2, "points": 3}] * 5
+        page = render_player_page(profile(last5Games=games), PLAYER, "today")
+        self.assertIn('<tr><td>Last 5 Games</td><td class="num">5</td><td class="num">5</td>'
+                      '<td class="num">10</td><td class="num">15</td></tr>\n'
+                      '        <tr><td>2016–17</td>', page)
+
+    def test_last_five_games_row_needs_five_games_this_season(self):
+        games = [{"goals": 1, "assists": 2, "points": 3}] * 5
+        page = render_player_page(profile(last5Games=games), dict(PLAYER, games_played=4), "today")
+        self.assertNotIn("<td>Last 5 Games</td>", page)
+
+    def test_current_season_without_nhl_seasons(self):
+        self.assertEqual(current_season(profile(seasonTotals=[])), "So far")
 
     def test_no_trophies(self):
-        page = render_player_page(profile(awards=[]), "today")
+        page = render_player_page(profile(awards=[]), PLAYER, "today")
         self.assertIn("No NHL trophies yet.", page)
 
     def test_name_is_escaped(self):
-        page = render_player_page(profile(firstName={"default": "<b>"}), "today")
+        page = render_player_page(profile(firstName={"default": "<b>"}), PLAYER, "today")
         self.assertIn("&lt;b&gt; Example", page)
         self.assertNotIn("<b> Example", page)
 

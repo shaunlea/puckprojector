@@ -93,6 +93,7 @@
     border: 0;
     border-bottom: 1px solid #2a2a2a;
     padding: 3px 10px;
+    text-align: center;
   }
   thead th {
     background: #000;
@@ -100,7 +101,6 @@
     font-weight: 600;
   }
   td.num {
-    text-align: right;
     font-variant-numeric: tabular-nums;
   }
   tr.total td {
@@ -112,9 +112,22 @@
   tr.pace td {
     background: #0f2614;
   }
-  /* The row under the mouse, highlighted as on the main page. */
-  tbody tr:hover td {
+  /* The row under the mouse, highlighted as on the main page. Only in the
+     career table: this season's table is too short to need it. */
+  .career tbody tr:hover td {
     background: #3d3500;
+  }
+  /* This season's stats and projections, in larger text than the career
+     table below because they're the main point of the site. */
+  .this-season {
+    font-size: 22px;
+  }
+  .this-season h2 {
+    font-size: 26px;
+  }
+  .this-season th,
+  .this-season td {
+    padding: 6px 14px;
   }
   ul {
     margin: 0;
@@ -139,6 +152,21 @@
     th, td {
       padding: 3px 6px;
     }
+    /* Still larger than the rest, but small enough to fit a phone. */
+    .this-season {
+      font-size: 16px;
+    }
+    .this-season h2 {
+      font-size: 22px;
+    }
+    .this-season th,
+    .this-season td {
+      padding: 5px 6px;
+    }
+    /* Let "Last 5 Games" wrap on to two lines if the table wouldn't fit. */
+    .this-season td:first-child {
+      white-space: normal;
+    }
   }
 </style>
 </head>
@@ -161,8 +189,28 @@ ${facts}
     </div>
   </div>
 
-  <h2>NHL career: regular season</h2>
-  <div class="sheet">
+  <section class="this-season">
+    <h2>This Season</h2>
+    <div class="sheet">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Games</th>
+            <th>Goals</th>
+            <th>Assists</th>
+            <th>Points</th>
+          </tr>
+        </thead>
+        <tbody>
+${season_rows}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <h2>NHL Career: Regular Season</h2>
+  <div class="sheet career">
     <table>
       <thead>
         <tr>

@@ -51,6 +51,7 @@ def combine_players(rows):
             players[player_id] = {
                 "player_id": player_id,
                 "name": f"{row['firstName']['default']} {row['lastName']['default']}",
+                "position": row["positionCode"],  # C, L, R or D (defence)
                 "teams": [],
                 "games_played": 0,
                 "goals": 0,

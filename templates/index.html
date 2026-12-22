@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Puck Projector: NHL full-season projections</title>
-<meta name="description" content="Goals, assists and points for the NHL's top 100 scorers, projected over a full ${season_games}-game season. Updated every morning.">
+<meta name="description" content="Goals, assists and points for the NHL's top 100 scorers, projected over a full ${season_games}-game season.">
 <link rel="canonical" href="https://puckprojector.com/">
 <!-- Tab icon: a black hockey puck on a white square, drawn in SVG.
      Inside the data URL, # is written as %23. -->
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Puck Projector">
 <meta property="og:title" content="Puck Projector: NHL full-season projections">
-<meta property="og:description" content="Goals, assists and points for the NHL's top 100 scorers, projected over a full ${season_games}-game season. Updated every morning.">
+<meta property="og:description" content="Goals, assists and points for the NHL's top 100 scorers, projected over a full ${season_games}-game season.">
 <meta property="og:url" content="https://puckprojector.com/">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary">
@@ -64,6 +64,13 @@
     border: 0;
     border-bottom: 1px solid #2a2a2a;
     padding: 3px 10px;
+    text-align: center;
+  }
+  /* Everything is centred except the player names, and the record notes
+     outside the table. */
+  td:nth-child(2),
+  td.record {
+    text-align: left;
   }
   thead th {
     position: sticky;
@@ -71,30 +78,26 @@
     background: #000;
     border-bottom: 1px solid #777;
     font-weight: 600;
-    text-align: center;
   }
   td.num {
-    text-align: right;
     font-variant-numeric: tabular-nums;
   }
   /* Row numbers on the far left, in grey. The background is the same black
      as the table, but it has to be set: on phones this column stays put
      while the rest scrolls underneath it. */
   td.rank {
-    text-align: right;
     color: #999;
     background: #000;
   }
-  /* Form: a green up arrow or red down arrow for a player who has moved 3
-     or more places since yesterday. */
-  td.form {
-    text-align: center;
-  }
-  .form .up {
-    color: #3ecf5a;
-  }
-  .form .down {
-    color: #ff5252;
+  /* Streak: pixel-art fire or icicle. The drawings are 10 x 10 pixels, so
+     20px shows each one as a sharp 2 x 2 block. The negative margin stops
+     the icons making their rows taller than the others. */
+  .streak svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin: -2px auto;
+    shape-rendering: crispEdges;
   }
   /* Shade the projected columns so they stand out from the current stats. */
   td.proj {
@@ -105,6 +108,23 @@
   }
   tbody tr:hover td {
     background: #3d3500;
+  }
+  /* Notes for players on pace to set an NHL record. They sit in an extra
+     last column, so each stays with its player when the table is sorted,
+     but are styled to look as if they're outside the table. */
+  .sheet.has-records {
+    border: 0;
+  }
+  th.record,
+  td.record {
+    border-bottom: 0;
+    border-left: 1px solid #555;
+  }
+  td.record {
+    color: #ffd75e;
+  }
+  tbody tr:hover td.record {
+    background: #000;
   }
   /* Player names link to their bio pages. */
   td a {
@@ -170,26 +190,59 @@
   th button:focus-visible {
     text-decoration: underline;
   }
+  /* The filter dropdowns under the Team and Position headings. A gold
+     border shows when one is in use. */
+  thead th {
+    vertical-align: top;
+  }
+  th select {
+    display: block;
+    margin: 3px auto;
+    padding: 1px 2px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    color: #fff;
+    background: #000;
+    border: 1px solid #777;
+    color-scheme: dark;
+  }
+  th select.active {
+    border-color: #ffd75e;
+  }
+  .no-matches {
+    margin: 0;
+    padding: 12px 10px;
+    color: #bbb;
+  }
+  @media (max-width: 600px) {
+    /* iPhones zoom the page in when a dropdown's text is under 16px. */
+    th select {
+      font-size: 16px;
+    }
+  }
   /* An arrow shows which column is sorted, and which way. */
   th[aria-sort="descending"] button::after { content: " \25BC"; }
   th[aria-sort="ascending"] button::after { content: " \25B2"; }
 </style>
 </head>
 <body>
+<!-- The Streak icons, drawn once here and reused by each row. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">${icons}</svg>
 <div class="page">
   <h1>Puck Projector</h1>
   <p class="note">
     Top 100 NHL scorers, with stats projected over an ${season_games}-game season.<br>
     Updated ${updated}.
   </p>
-  <div class="sheet">
+  <div class="${sheet_class}">
     <table>
       <thead>
         <tr>
           <th></th>
           <th>Player Name</th>
-          <th>Form</th>
-          <th>Team</th>
+          <th data-filter>Team</th>
+          <th data-filter>Position</th>
           <th>Games Played</th>
           <th>Goals</th>
           <th>Assists</th>
@@ -198,12 +251,14 @@
           <th class="proj">pGoals</th>
           <th class="proj">pAssists</th>
           <th class="proj" aria-sort="descending">pPoints</th>
+          <th>Streak</th>${record_heading}
         </tr>
       </thead>
       <tbody>
 ${rows}
       </tbody>
     </table>
+    <p class="no-matches" hidden>No players match both filters.</p>
   </div>
 </div>
 <script>
@@ -217,16 +272,17 @@ ${rows}
   }
 
   // Click a column heading to sort the table by it; click again to reverse.
-  // Numbers sort highest first, names and teams A to Z. The row numbers on
-  // the left stay 1 to 100, like a spreadsheet's row labels.
+  // Numbers sort highest first, names and teams A to Z. The Team and
+  // Position dropdowns hide the rows that don't match. The row numbers on
+  // the left always count the rows on show from 1.
   (function () {
     var table = document.querySelector("table");
     var tbody = table.tBodies[0];
     var headings = table.tHead.rows[0].cells;
 
     function cellValue(row, column) {
-      // A cell can give its sort value in data-value, e.g. the Form column,
-      // which shows arrows but sorts by how many places a player moved.
+      // A cell can give its sort value in data-value, e.g. the Streak
+      // column, which shows icons but sorts by points in the last 5 games.
       var cell = row.cells[column];
       if (cell.hasAttribute("data-value")) {
         return Number(cell.getAttribute("data-value"));
@@ -234,6 +290,76 @@ ${rows}
       var text = cell.textContent;
       var number = Number(text);
       return isNaN(number) ? text : number;
+    }
+
+    // Number the rows on show 1, 2, 3... and return how many there are.
+    function numberRows() {
+      var count = 0;
+      Array.prototype.forEach.call(tbody.rows, function (row) {
+        if (row.hidden) return;
+        count += 1;
+        row.cells[0].textContent = count;
+      });
+      return count;
+    }
+
+    // A traded player's team cell is e.g. "DET/MTL", so split it: they
+    // should show up under both teams.
+    function cellParts(row, column) {
+      return row.cells[column].textContent.split("/");
+    }
+
+    var filters = [];  // one {column, select} for each dropdown
+
+    function applyFilters() {
+      // Show every row and measure the columns, then hold them at that
+      // width, so the table doesn't change shape as rows are hidden.
+      Array.prototype.forEach.call(tbody.rows, function (row) {
+        row.hidden = false;
+      });
+      Array.prototype.forEach.call(headings, function (heading) {
+        heading.style.minWidth = "";
+      });
+      var widths = Array.prototype.map.call(headings, function (heading) {
+        return heading.getBoundingClientRect().width;
+      });
+      Array.prototype.forEach.call(headings, function (heading, i) {
+        heading.style.boxSizing = "border-box";
+        heading.style.minWidth = widths[i] + "px";
+      });
+
+      // A row must match every dropdown that isn't on "All".
+      Array.prototype.forEach.call(tbody.rows, function (row) {
+        row.hidden = !filters.every(function (filter) {
+          var wanted = filter.select.value;
+          return wanted === "" || cellParts(row, filter.column).indexOf(wanted) !== -1;
+        });
+      });
+      filters.forEach(function (filter) {
+        filter.select.classList.toggle("active", filter.select.value !== "");
+      });
+      document.querySelector(".no-matches").hidden = numberRows() > 0;
+    }
+
+    function addFilter(column, name) {
+      // List each value in the column once, A to Z.
+      var values = [];
+      Array.prototype.forEach.call(tbody.rows, function (row) {
+        cellParts(row, column).forEach(function (value) {
+          if (values.indexOf(value) === -1) values.push(value);
+        });
+      });
+      values.sort();
+
+      var select = document.createElement("select");
+      select.setAttribute("aria-label", "Filter by " + name.toLowerCase());
+      select.add(new Option("All", ""));
+      values.forEach(function (value) {
+        select.add(new Option(value, value));
+      });
+      select.addEventListener("change", applyFilters);
+      headings[column].appendChild(select);
+      filters.push({ column: column, select: select });
     }
 
     function sortBy(column) {
@@ -257,10 +383,10 @@ ${rows}
         return direction === "ascending" ? result : -result;
       });
 
-      rows.forEach(function (row, index) {
-        row.cells[0].textContent = index + 1;
+      rows.forEach(function (row) {
         tbody.appendChild(row);
       });
+      numberRows();
 
       for (var i = 0; i < headings.length; i++) {
         headings[i].removeAttribute("aria-sort");
@@ -268,14 +394,18 @@ ${rows}
       heading.setAttribute("aria-sort", direction);
     }
 
-    // Turn every heading except the blank row-number one into a button.
+    // Turn every heading into a button, except the two blank ones: the row
+    // numbers and the record notes.
     for (var i = 1; i < headings.length; i++) {
+      if (headings[i].classList.contains("record")) continue;
       var button = document.createElement("button");
       button.type = "button";
-      button.textContent = headings[i].textContent;
+      var name = headings[i].textContent;
+      button.textContent = name;
       button.addEventListener("click", sortBy.bind(null, i));
       headings[i].textContent = "";
       headings[i].appendChild(button);
+      if (headings[i].hasAttribute("data-filter")) addFilter(i, name);
     }
   })();
 </script>
